@@ -404,7 +404,12 @@ to workflows in *sMRIPrep*'s documentation]\
         session_id=session_id,
     )
 
-    skip_reconall = freesurfer and not needs_reconall(deriv_cache, t2w=bool(subject_data['t2w']))
+    skip_reconall = freesurfer and not needs_reconall(
+        deriv_cache,
+        t2w=bool(subject_data['t2w']),
+        # CIFTI morphometrics also need curvature
+        extra_requires={'surfaces': ['curv']} if cifti_output else None,
+    )
 
     bidssrc = pe.Node(BIDSDataGrabber(subject_data=subject_data, anat_only=True), name='bidssrc')
 

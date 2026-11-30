@@ -348,15 +348,17 @@ def test_anat_fit_precomputes_omit_one(
     generate_expanded_graph(flatgraph)
 
 
+@pytest.mark.parametrize('extra_requires', [None, {'surfaces': ['curv']}, {'images': ['ribbon']}])
 @pytest.mark.parametrize('t2w', [False, True])
 @pytest.mark.parametrize('omit', [None, *DERIV_GROUPS])
-def test_needs_reconall(deriv_dset, omit: str | None, t2w: bool):
+def test_needs_reconall(deriv_dset, omit: str | None, t2w: bool, extra_requires: dict | None):
     """Reconstruction is needed if any derivative read from the FreeSurfer subject is missing."""
     deriv_dir = deriv_dset([group for group in DERIV_GROUPS if group != omit])
     precomputed = collect_anat_derivatives([deriv_dir], '01', ['MNI152NLin2009cAsym'])
 
-    expected = omit in RECONALL_GROUPS or (t2w and omit == 't2w_preproc')
-    assert needs_reconall(precomputed, t2w=t2w) is expected
+    extra = {key for keys in (extra_requires or {}).values() for key in keys}
+    expected = omit in RECONALL_GROUPS or (t2w and omit == 't2w_preproc') or omit in extra
+    assert needs_reconall(precomputed, t2w=t2w, extra_requires=extra_requires) is expected
 
 
 def test_anat_fit_reconall_by_default(bids_root: Path, tmp_path: Path, deriv_dset):
@@ -387,8 +389,7 @@ def test_anat_fit_reconall_by_default(bids_root: Path, tmp_path: Path, deriv_dse
     assert 'surface_recon_wf.autorecon1' in wf.list_node_names()
 
 
-@pytest.mark.parametrize('cifti_output', [False, '91k'])
-@pytest.mark.parametrize('curv', [True, False])
+@pytest.mark.parametrize(('cifti_output', 'curv'), [(False, False), (False, True), ('91k', True)])
 def test_anat_preproc_wf_skips_reconall(
     bids_root: Path,
     tmp_path: Path,
@@ -423,12 +424,6 @@ def test_anat_preproc_wf_skips_reconall(
         'cifti_output': cifti_output,
         'skip_reconall': True,
     }
-
-    # Curvature is only needed for CIFTI morphometrics
-    if cifti_output and not curv:
-        with pytest.raises(ValueError, match='curvature'):
-            init_anat_preproc_wf(**kwargs)
-        return
 
     wf = init_anat_preproc_wf(**kwargs)
 

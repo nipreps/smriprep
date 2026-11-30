@@ -382,13 +382,6 @@ def init_anat_preproc_wf(
             ])  # fmt:skip
 
         if cifti_output:
-            if skip_reconall and 'curv' not in precomputed.get('surfaces', {}):
-                raise ValueError(
-                    'CIFTI morphometrics require curvature (hemi-{L,R}_curv.shape.gii), '
-                    'which is not computed without surface reconstruction. Provide it with '
-                    'the precomputed surfaces, or disable CIFTI output.'
-                )
-
             hcp_morphometrics_wf = init_hcp_morphometrics_wf(omp_nthreads=omp_nthreads)
             resample_surfaces_wf = init_resample_surfaces_wf(
                 surfaces=['white', 'pial', 'midthickness'],
@@ -1431,7 +1424,11 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
     return workflow
 
 
-def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
+def needs_reconall(
+    precomputed: dict,
+    t2w: bool = False,
+    extra_requires: ty.Mapping[ty.Literal['images', 'surfaces'], ty.Iterable[str]] | None = None,
+) -> bool:
     """
     Determine whether FreeSurfer surface reconstruction is needed.
 
@@ -1441,6 +1438,8 @@ def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
     surfaces and morphometrics to GIFTI (Stage 8).
     Later stages work on the GIFTI surfaces, so if all of these derivatives
     were precomputed, no FreeSurfer subject is needed.
+    Callers may require further derivatives that their own workflows would
+    otherwise read from the FreeSurfer subject, with ``extra_requires``.
 
     Parameters
     ----------
@@ -1449,6 +1448,9 @@ def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
         :func:`~smriprep.utils.bids.collect_anat_derivatives`.
     t2w : :obj:`bool`
         Whether T2w images are to be preprocessed.
+    extra_requires : :obj:`dict`
+        Further precomputed derivatives to require, by group (``images`` or
+        ``surfaces``), e.g., ``{'surfaces': ['curv']}`` for CIFTI morphometrics.
 
     Returns
     -------
@@ -1466,6 +1468,11 @@ def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
         and 'reverse' in fsnative_xfms
         and 'mask' in images
         and ('t2w_preproc' in images or not t2w)
+        and all(
+            key in precomputed.get(group, {})
+            for group, keys in (extra_requires or {}).items()
+            for key in keys
+        )
     )
 
 
