@@ -198,8 +198,8 @@ def init_anat_preproc_wf(
     skip_reconall : :obj:`bool`
         Skip FreeSurfer surface reconstruction, because every derivative that
         would be read from the FreeSurfer subject was precomputed (see
-        :py:func:`needs_reconall`). FreeSurfer's segmentations, inflated surfaces
-        and curvature are then not written. Only used if ``freesurfer``
+        :py:func:`needs_reconall`). FreeSurfer's segmentations and inflated
+        surfaces are then not written. Only used if ``freesurfer``
         is enabled (default: ``False``).
 
     Inputs
@@ -354,9 +354,6 @@ def init_anat_preproc_wf(
             )
             surface_derivatives_wf = init_surface_derivatives_wf()
             ds_surfaces_wf = init_ds_surfaces_wf(output_dir=output_dir, surfaces=['inflated'])
-            ds_curv_wf = init_ds_surface_metrics_wf(
-                bids_root=bids_root, output_dir=output_dir, metrics=['curv'], name='ds_curv_wf'
-            )
 
             workflow.connect([
                 (anat_fit_wf, surface_derivatives_wf, [
@@ -370,12 +367,6 @@ def init_anat_preproc_wf(
                 ]),
                 (surface_derivatives_wf, ds_surfaces_wf, [
                     ('outputnode.inflated', 'inputnode.inflated'),
-                ]),
-                (anat_fit_wf, ds_curv_wf, [
-                    ('outputnode.t1w_valid_list', 'inputnode.source_files'),
-                ]),
-                (surface_derivatives_wf, ds_curv_wf, [
-                    ('outputnode.curv', 'inputnode.curv'),
                 ]),
                 (anat_fit_wf, ds_fs_segs_wf, [
                     ('outputnode.t1w_valid_list', 'inputnode.source_files'),
@@ -391,6 +382,13 @@ def init_anat_preproc_wf(
             ])  # fmt:skip
 
         if cifti_output:
+            if skip_reconall and 'curv' not in precomputed.get('surfaces', {}):
+                raise ValueError(
+                    'CIFTI morphometrics require curvature (hemi-{L,R}_curv.shape.gii), '
+                    'which is not computed without surface reconstruction. Provide it with '
+                    'the precomputed surfaces, or disable CIFTI output.'
+                )
+
             hcp_morphometrics_wf = init_hcp_morphometrics_wf(omp_nthreads=omp_nthreads)
             resample_surfaces_wf = init_resample_surfaces_wf(
                 surfaces=['white', 'pial', 'midthickness'],
@@ -419,6 +417,7 @@ def init_anat_preproc_wf(
             workflow.connect([
                 (anat_fit_wf, hcp_morphometrics_wf, [
                     ('outputnode.subject_id', 'inputnode.subject_id'),
+                    ('outputnode.curv', 'inputnode.curv'),
                     ('outputnode.sulc', 'inputnode.sulc'),
                     ('outputnode.thickness', 'inputnode.thickness'),
                     ('outputnode.midthickness', 'inputnode.midthickness'),
@@ -468,21 +467,6 @@ def init_anat_preproc_wf(
                     ('outputnode.sulc_metadata', 'inputnode.sulc_metadata'),
                 ]),
             ])  # fmt:skip
-
-            if not skip_reconall:
-                workflow.connect([
-                    (surface_derivatives_wf, hcp_morphometrics_wf, [
-                        ('outputnode.curv', 'inputnode.curv'),
-                    ]),
-                ])  # fmt:skip
-            elif curv := precomputed.get('surfaces', {}).get('curv'):
-                hcp_morphometrics_wf.inputs.inputnode.curv = curv
-            else:
-                raise ValueError(
-                    'CIFTI morphometrics require curvature (hemi-{L,R}_curv.shape.gii), '
-                    'which is not computed without surface reconstruction. Provide it with '
-                    'the precomputed surfaces, or disable CIFTI output.'
-                )
 
     return workflow
 
@@ -699,6 +683,7 @@ BIDS dataset."""
                 'sphere',
                 'thickness',
                 'sulc',
+                'curv',
                 'sphere_reg',
                 'sphere_reg_fsLR',
                 'sphere_reg_msm',
@@ -753,7 +738,16 @@ BIDS dataset."""
     # Stage 8 results: GIFTI surfaces
     surfaces_buffer = pe.Node(
         niu.IdentityInterface(
-            fields=['white', 'pial', 'midthickness', 'sphere', 'sphere_reg', 'thickness', 'sulc']
+            fields=[
+                'white',
+                'pial',
+                'midthickness',
+                'sphere',
+                'sphere_reg',
+                'thickness',
+                'sulc',
+                'curv',
+            ]
         ),
         name='surfaces_buffer',
     )
@@ -780,6 +774,7 @@ BIDS dataset."""
             ('sphere_reg', 'sphere_reg'),
             ('thickness', 'thickness'),
             ('sulc', 'sulc'),
+            ('curv', 'curv'),
         ]),
         (fsLR_buffer, outputnode, [('sphere_reg_fsLR', 'sphere_reg_fsLR')]),
         (msm_buffer, outputnode, [('sphere_reg_msm', 'sphere_reg_msm')]),
@@ -1245,7 +1240,7 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
     # TODO: Consider paring down or splitting into a subworkflow that can be called on-demand
     # A subworkflow would still need to check for precomputed outputs
     needed_anat_surfs = ['white', 'pial', 'midthickness']
-    needed_metrics = ['thickness', 'sulc']
+    needed_metrics = ['thickness', 'sulc', 'curv']
     needed_spheres = ['sphere_reg', 'sphere']
 
     surfaces = precomputed.get('surfaces', {})
@@ -1306,6 +1301,9 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
             ]),
         ])  # fmt:skip
     metrics = [metric for metric in needed_metrics if metric not in found_surfs]
+    # Curvature is only used for CIFTI morphometrics, so it may be missing without a subject
+    if not run_reconall and 'curv' in metrics:
+        metrics.remove('curv')
     if metrics:
         LOGGER.info(f'ANAT Stage 8: Creating GIFTI metrics for {metrics}')
         gifti_morph_wf = init_gifti_morphometrics_wf(morphometrics=metrics)
