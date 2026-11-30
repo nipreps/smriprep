@@ -1458,22 +1458,22 @@ def needs_reconall(
         ``True`` if any of the above derivatives is missing.
 
     """
-    needed_surfs = ('white', 'pial', 'midthickness', 'thickness', 'sulc', 'sphere_reg', 'sphere')
-    images = precomputed.get('images', {})
     # Surfaces are only collected if both hemispheres are found
-    surfaces = precomputed.get('surfaces', {})
-    fsnative_xfms = precomputed.get('transforms', {}).get('fsnative') or {}
-    return not (
-        all(surf in surfaces for surf in needed_surfs)
-        and 'reverse' in fsnative_xfms
-        and 'mask' in images
-        and ('t2w_preproc' in images or not t2w)
-        and all(
-            key in precomputed.get(group, {})
-            for group, keys in (extra_requires or {}).items()
-            for key in keys
-        )
-    )
+    required = {
+        'images': ['mask', *(['t2w_preproc'] if t2w else [])],
+        'surfaces': ['white', 'pial', 'midthickness', 'thickness', 'sulc', 'sphere_reg', 'sphere'],
+    }
+    for group, keys in (extra_requires or {}).items():
+        required[group] = [*required[group], *keys]
+
+    for group, keys in required.items():
+        if missing := [key for key in keys if key not in precomputed.get(group, {})]:
+            LOGGER.info(f'ANAT Surface reconstruction needed: missing precomputed {missing}')
+            return True
+    if 'reverse' not in (precomputed.get('transforms', {}).get('fsnative') or {}):
+        LOGGER.info('ANAT Surface reconstruction needed: missing fsnative-to-T1w transform')
+        return True
+    return False
 
 
 def init_anat_template_wf(
