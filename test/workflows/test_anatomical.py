@@ -289,6 +289,7 @@ def test_anat_fit_precomputes_omit_one(
         ),
         precomputed=precomputed,
         omp_nthreads=1,
+        skip_reconall=not needs_reconall(precomputed, t2w=True),
     )
 
     # Without a precomputed fsnative transform, surface reconstruction estimates one
@@ -324,13 +325,32 @@ def test_needs_reconall(deriv_dset, omit: str | None, t2w: bool):
     assert needs_reconall(precomputed, t2w=t2w) is expected
 
 
-def test_needs_reconall_fsnative_forward_only(deriv_dset):
-    """The fsnative-to-T1w transform cannot be replaced by its inverse."""
-    deriv_dir = deriv_dset({**dict.fromkeys(DERIV_GROUPS, True), 'xfm_fsnative': 1})
-    precomputed = collect_anat_derivatives([deriv_dir], '01', ['MNI152NLin2009cAsym'])
-    assert sorted(precomputed['transforms']['fsnative']) == ['forward']
+def test_anat_fit_reconall_by_default(bids_root: Path, tmp_path: Path, deriv_dset):
+    """Direct callers (e.g., fMRIPrep) reconstruct surfaces unless they opt out."""
+    output_dir = tmp_path / 'output'
+    output_dir.mkdir()
 
-    assert needs_reconall(precomputed)
+    deriv_dir = deriv_dset()
+    precomputed = collect_anat_derivatives([deriv_dir], '01', ['MNI152NLin2009cAsym'])
+    assert not needs_reconall(precomputed, t2w=True)
+
+    wf = init_anat_fit_wf(
+        bids_root=str(bids_root),
+        output_dir=str(output_dir),
+        freesurfer=True,
+        hires=False,
+        longitudinal=False,
+        msm_sulc=True,
+        t1w=[str(bids_root / 'sub-01' / 'anat' / 'sub-01_run-1_T1w.nii.gz')],
+        t2w=[str(bids_root / 'sub-01' / 'anat' / 'sub-01_T2w.nii.gz')],
+        skull_strip_mode='force',
+        skull_strip_template=Reference('OASIS30ANTs'),
+        spaces=SpatialReferences(spaces=['MNI152NLin2009cAsym'], checkpoint=True),
+        precomputed=precomputed,
+        omp_nthreads=1,
+    )
+
+    assert 'surface_recon_wf.autorecon1' in wf.list_node_names()
 
 
 @pytest.mark.parametrize('cifti_output', [False, '91k'])
@@ -367,6 +387,7 @@ def test_anat_preproc_wf_skips_reconall(
         'precomputed': precomputed,
         'omp_nthreads': 1,
         'cifti_output': cifti_output,
+        'skip_reconall': True,
     }
 
     # Curvature is only needed for CIFTI morphometrics

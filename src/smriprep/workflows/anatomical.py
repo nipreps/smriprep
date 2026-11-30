@@ -118,6 +118,7 @@ def init_anat_preproc_wf(
     name: str = 'anat_preproc_wf',
     skull_strip_fixed_seed: bool = False,
     fs_no_resume: bool = False,
+    skip_reconall: bool = False,
 ):
     """
     Stage the anatomical preprocessing steps of *sMRIPrep*.
@@ -159,10 +160,7 @@ def init_anat_preproc_wf(
         Directory in which to save derivatives
     freesurfer : :obj:`bool`
         Enable FreeSurfer surface reconstruction (increases runtime by 6h,
-        at the very least). Reconstruction is skipped if all derivatives that
-        depend on it were precomputed (see :py:func:`needs_reconall`), in which
-        case FreeSurfer's segmentations, inflated surfaces and curvature are not
-        written.
+        at the very least)
     hires : :obj:`bool`
         Enable sub-millimeter preprocessing in FreeSurfer
     longitudinal : :obj:`bool`
@@ -197,6 +195,12 @@ def init_anat_preproc_wf(
         EXPERT: Import pre-computed FreeSurfer reconstruction without resuming.
         The user is responsible for ensuring that all necessary files are present.
         (default: ``False``).
+    skip_reconall : :obj:`bool`
+        Skip FreeSurfer surface reconstruction, because every derivative that
+        would be read from the FreeSurfer subject was precomputed (see
+        :py:func:`needs_reconall`). FreeSurfer's segmentations, inflated surfaces
+        and curvature are then not written. Only used if ``freesurfer``
+        is enabled (default: ``False``).
 
     Inputs
     ------
@@ -290,6 +294,7 @@ def init_anat_preproc_wf(
         omp_nthreads=omp_nthreads,
         skull_strip_fixed_seed=skull_strip_fixed_seed,
         fs_no_resume=fs_no_resume,
+        skip_reconall=skip_reconall,
     )
     template_iterator_wf = init_template_iterator_wf(spaces=spaces, sloppy=sloppy)
     ds_std_volumes_wf = init_ds_anat_volumes_wf(
@@ -340,10 +345,9 @@ def init_anat_preproc_wf(
         ]),
     ])  # fmt:skip
 
-    # Without surface reconstruction, there is no FreeSurfer subject to read from
-    run_reconall = freesurfer and needs_reconall(precomputed, t2w=bool(t2w))
     if freesurfer:
-        if run_reconall:
+        # Without surface reconstruction, there is no FreeSurfer subject to read from
+        if not skip_reconall:
             ds_fs_segs_wf = init_ds_fs_segs_wf(
                 bids_root=bids_root,
                 output_dir=output_dir,
@@ -465,7 +469,7 @@ def init_anat_preproc_wf(
                 ]),
             ])  # fmt:skip
 
-            if run_reconall:
+            if not skip_reconall:
                 workflow.connect([
                     (surface_derivatives_wf, hcp_morphometrics_wf, [
                         ('outputnode.curv', 'inputnode.curv'),
@@ -505,6 +509,7 @@ def init_anat_fit_wf(
     name='anat_fit_wf',
     skull_strip_fixed_seed: bool = False,
     fs_no_resume: bool = False,
+    skip_reconall: bool = False,
 ):
     """
     Stage the anatomical preprocessing steps of *sMRIPrep*.
@@ -554,8 +559,7 @@ def init_anat_fit_wf(
         Directory in which to save derivatives
     freesurfer : :obj:`bool`
         Enable FreeSurfer surface reconstruction (increases runtime by 6h,
-        at the very least). Reconstruction is skipped if all derivatives that
-        depend on it were precomputed (see :py:func:`needs_reconall`).
+        at the very least)
     hires : :obj:`bool`
         Enable sub-millimeter preprocessing in FreeSurfer
     longitudinal : :obj:`bool`
@@ -586,6 +590,11 @@ def init_anat_fit_wf(
         Do not use a random seed for skull-stripping - will ensure
         run-to-run replicability when used with --omp-nthreads 1
         (default: ``False``).
+    skip_reconall : :obj:`bool`
+        Skip FreeSurfer surface reconstruction, because every derivative that
+        would be read from the FreeSurfer subject was precomputed (see
+        :py:func:`needs_reconall`). The caller is responsible for checking this.
+        Only used if ``freesurfer`` is enabled (default: ``False``).
 
     Inputs
     ------
@@ -654,8 +663,7 @@ BIDS dataset."""
     brain_mask = images.get('mask')
     dseg = images.get('dseg')
     tpms = images.get('tpms')
-    # Skip surface reconstruction if everything read from the FreeSurfer subject was precomputed
-    run_reconall = freesurfer and needs_reconall(precomputed, t2w=bool(t2w))
+    run_reconall = freesurfer and not skip_reconall
 
     _report_precomputed(precomputed)
 
@@ -1072,22 +1080,17 @@ the brain-extracted T1w using `fast` [FSL {fsl_ver}, RRID:SCR_002823, @fsl_fast]
         return workflow
 
     # Stage 5: Surface reconstruction (--fs-no-reconall not set)
-    if not run_reconall:
-        LOGGER.info('ANAT Stage 5: Found pre-computed surfaces - skipping surface reconstruction')
-    elif not needs_reconall(precomputed):
-        LOGGER.info(
-            'ANAT Stage 5: Preparing surface reconstruction workflow, needed to coregister '
-            'T2w images (provide a preprocessed T2w image to skip it)'
-        )
-    else:
+    if run_reconall:
         LOGGER.info('ANAT Stage 5: Preparing surface reconstruction workflow')
+    else:
+        LOGGER.info('ANAT Stage 5: Found pre-computed surfaces - skipping surface reconstruction')
     surface_recon_wf = init_surface_recon_wf(
         name='surface_recon_wf',
         omp_nthreads=omp_nthreads,
         hires=hires,
         fs_no_resume=fs_no_resume,
         precomputed=precomputed,
-        reconall=run_reconall,
+        skip_reconall=not run_reconall,
     )
     if run_reconall and (t2w or flair):
         t2w_or_flair = 'T2-weighted' if t2w else 'FLAIR'

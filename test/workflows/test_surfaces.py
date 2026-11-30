@@ -89,7 +89,7 @@ def test_surface_recon_wf_passthrough(tmp_path: Path):
         hires=False,
         fs_no_resume=False,
         precomputed={},
-        reconall=False,
+        skip_reconall=True,
     )
     assert surface_recon_wf.list_node_names() == ['inputnode', 'outputnode']
     surface_recon_wf.inputs.inputnode.subjects_dir = str(tmp_path)

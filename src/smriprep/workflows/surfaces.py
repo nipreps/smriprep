@@ -70,7 +70,7 @@ def init_surface_recon_wf(
     hires: bool,
     fs_no_resume: bool,
     precomputed: dict,
-    reconall: bool = True,
+    skip_reconall: bool = False,
     name='surface_recon_wf',
 ):
     r"""
@@ -150,11 +150,11 @@ def init_surface_recon_wf(
     fs_no_resume : bool
         use precomputed freesurfer without attempting to resume
         (eg. for longitudinal base or fastsurfer)
-    reconall : bool
-        If ``False``, all derivatives of the reconstruction were precomputed
+    skip_reconall : bool
+        If ``True``, all derivatives of the reconstruction were precomputed
         (see :py:func:`~smriprep.workflows.anatomical.needs_reconall`), so no
         FreeSurfer nodes are created and ``subjects_dir`` and ``subject_id``
-        are passed through to the outputs (default: ``True``).
+        are passed through to the outputs (default: ``False``).
 
     Inputs
     ------
@@ -219,7 +219,7 @@ gray-matter of Mindboggle [RRID:SCR_002438, @mindboggle].
         name='outputnode',
     )
 
-    if not reconall:
+    if skip_reconall:
         workflow.__desc__ = """\
 Precomputed brain surfaces and morphometrics were provided as inputs, so surface
 reconstruction was not performed.
