@@ -1,3 +1,14 @@
+0.19.6 (December 1, 2026)
+=========================
+Bug-fix release in the 0.19.x series.
+
+This release fixes the order in which anatomical transforms are concatenated.
+T2w images could be misregistered to the T1w reference when the FreeSurfer-to-T1w
+transform was far from the identity, and the conform and template transforms were
+composed in the wrong order when multiple T1w images were combined.
+
+* FIX: Anat xfm concatenation order (#595)
+
 0.19.5 (October 14, 2026)
 =========================
 Bug-fix release in the 0.19.x series.
