@@ -218,6 +218,40 @@ def test_anat_fit_precomputes(
     generate_expanded_graph(flatgraph)
 
 
+@pytest.mark.parametrize('curv', [True, False])
+def test_anat_fit_curv(bids_root: Path, tmp_path: Path, deriv_dset, curv: bool):
+    """Curvature is taken from the precomputed derivatives, or converted and written."""
+    output_dir = tmp_path / 'output'
+    output_dir.mkdir()
+
+    deriv_dir = deriv_dset(['curv'] if curv else [])
+    precomputed = collect_anat_derivatives([deriv_dir], '01', ['MNI152NLin2009cAsym'])
+
+    wf = init_anat_fit_wf(
+        bids_root=str(bids_root),
+        output_dir=str(output_dir),
+        freesurfer=True,
+        hires=False,
+        longitudinal=False,
+        msm_sulc=True,
+        t1w=[str(bids_root / 'sub-01' / 'anat' / 'sub-01_run-1_T1w.nii.gz')],
+        t2w=[],
+        skull_strip_mode='force',
+        skull_strip_template=Reference('OASIS30ANTs'),
+        spaces=SpatialReferences(spaces=['MNI152NLin2009cAsym'], checkpoint=True),
+        precomputed=precomputed,
+        omp_nthreads=1,
+    )
+
+    surfaces_buffer = wf.get_node('surfaces_buffer')
+    connected = wf._graph.get_edge_data(wf.get_node('ds_morph_wf'), surfaces_buffer)['connect']
+    if curv:
+        assert surfaces_buffer.inputs.curv == precomputed['surfaces']['curv']
+        assert ('outputnode.curv', 'curv') not in connected
+    else:
+        assert ('outputnode.curv', 'curv') in connected
+
+
 @pytest.mark.parametrize('t2w', [0, 1])
 def test_anat_fit_precomputed_t2w_output(
     bids_root: Path,
@@ -289,6 +323,7 @@ def test_anat_fit_precomputes_omit_one(
         ),
         precomputed=precomputed,
         omp_nthreads=1,
+        skip_reconall=not needs_reconall(precomputed, t2w=True),
     )
 
     # Without a precomputed fsnative transform, surface reconstruction estimates one
@@ -313,28 +348,48 @@ def test_anat_fit_precomputes_omit_one(
     generate_expanded_graph(flatgraph)
 
 
+@pytest.mark.parametrize('extra_requires', [None, {'surfaces': ['curv']}, {'images': ['ribbon']}])
 @pytest.mark.parametrize('t2w', [False, True])
 @pytest.mark.parametrize('omit', [None, *DERIV_GROUPS])
-def test_needs_reconall(deriv_dset, omit: str | None, t2w: bool):
+def test_needs_reconall(deriv_dset, omit: str | None, t2w: bool, extra_requires: dict | None):
     """Reconstruction is needed if any derivative read from the FreeSurfer subject is missing."""
     deriv_dir = deriv_dset([group for group in DERIV_GROUPS if group != omit])
     precomputed = collect_anat_derivatives([deriv_dir], '01', ['MNI152NLin2009cAsym'])
 
-    expected = omit in RECONALL_GROUPS or (t2w and omit == 't2w_preproc')
-    assert needs_reconall(precomputed, t2w=t2w) is expected
+    extra = {key for keys in (extra_requires or {}).values() for key in keys}
+    expected = omit in RECONALL_GROUPS or (t2w and omit == 't2w_preproc') or omit in extra
+    assert needs_reconall(precomputed, t2w=t2w, extra_requires=extra_requires) is expected
 
 
-def test_needs_reconall_fsnative_forward_only(deriv_dset):
-    """The fsnative-to-T1w transform cannot be replaced by its inverse."""
-    deriv_dir = deriv_dset({**dict.fromkeys(DERIV_GROUPS, True), 'xfm_fsnative': 1})
+def test_anat_fit_reconall_by_default(bids_root: Path, tmp_path: Path, deriv_dset):
+    """Direct callers (e.g., fMRIPrep) reconstruct surfaces unless they opt out."""
+    output_dir = tmp_path / 'output'
+    output_dir.mkdir()
+
+    deriv_dir = deriv_dset()
     precomputed = collect_anat_derivatives([deriv_dir], '01', ['MNI152NLin2009cAsym'])
-    assert sorted(precomputed['transforms']['fsnative']) == ['forward']
+    assert not needs_reconall(precomputed, t2w=True)
 
-    assert needs_reconall(precomputed)
+    wf = init_anat_fit_wf(
+        bids_root=str(bids_root),
+        output_dir=str(output_dir),
+        freesurfer=True,
+        hires=False,
+        longitudinal=False,
+        msm_sulc=True,
+        t1w=[str(bids_root / 'sub-01' / 'anat' / 'sub-01_run-1_T1w.nii.gz')],
+        t2w=[str(bids_root / 'sub-01' / 'anat' / 'sub-01_T2w.nii.gz')],
+        skull_strip_mode='force',
+        skull_strip_template=Reference('OASIS30ANTs'),
+        spaces=SpatialReferences(spaces=['MNI152NLin2009cAsym'], checkpoint=True),
+        precomputed=precomputed,
+        omp_nthreads=1,
+    )
+
+    assert 'surface_recon_wf.autorecon1' in wf.list_node_names()
 
 
-@pytest.mark.parametrize('cifti_output', [False, '91k'])
-@pytest.mark.parametrize('curv', [True, False])
+@pytest.mark.parametrize(('cifti_output', 'curv'), [(False, False), (False, True), ('91k', True)])
 def test_anat_preproc_wf_skips_reconall(
     bids_root: Path,
     tmp_path: Path,
@@ -367,22 +422,17 @@ def test_anat_preproc_wf_skips_reconall(
         'precomputed': precomputed,
         'omp_nthreads': 1,
         'cifti_output': cifti_output,
+        'skip_reconall': True,
     }
-
-    # Curvature is only needed for CIFTI morphometrics
-    if cifti_output and not curv:
-        with pytest.raises(ValueError, match='curvature'):
-            init_anat_preproc_wf(**kwargs)
-        return
 
     wf = init_anat_preproc_wf(**kwargs)
 
     nodes = wf.list_node_names()
     assert 'anat_fit_wf.surface_recon_wf.autorecon1' not in nodes
     assert not any(node.startswith('surface_derivatives_wf.') for node in nodes)
-    if cifti_output:
-        hcp_morphometrics_wf = wf.get_node('hcp_morphometrics_wf')
-        assert hcp_morphometrics_wf.inputs.inputnode.curv == precomputed['surfaces']['curv']
+    if curv:
+        surfaces_buffer = wf.get_node('anat_fit_wf').get_node('surfaces_buffer')
+        assert surfaces_buffer.inputs.curv == precomputed['surfaces']['curv']
 
     flatgraph = wf._create_flat_graph()
     generate_expanded_graph(flatgraph)

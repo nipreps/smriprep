@@ -404,8 +404,12 @@ to workflows in *sMRIPrep*'s documentation]\
         session_id=session_id,
     )
 
-    # Nothing reads the FreeSurfer subjects directory unless surfaces are reconstructed
-    reconall = freesurfer and needs_reconall(deriv_cache, t2w=bool(subject_data['t2w']))
+    skip_reconall = freesurfer and not needs_reconall(
+        deriv_cache,
+        t2w=bool(subject_data['t2w']),
+        # CIFTI morphometrics also need curvature
+        extra_requires={'surfaces': ['curv']} if cifti_output else None,
+    )
 
     bidssrc = pe.Node(BIDSDataGrabber(subject_data=subject_data, anat_only=True), name='bidssrc')
 
@@ -471,6 +475,7 @@ to workflows in *sMRIPrep*'s documentation]\
         skull_strip_template=skull_strip_template,
         spaces=spaces,
         cifti_output=cifti_output,
+        skip_reconall=skip_reconall,
     )
 
     workflow.connect([
@@ -489,8 +494,9 @@ to workflows in *sMRIPrep*'s documentation]\
         (about, ds_report_about, [('out_report', 'in_file')]),
     ])  # fmt:skip
 
-    # Without a reconstructed FreeSurfer subject, the summary reports FreeSurfer as not run
-    if reconall:
+    # Nothing reads the FreeSurfer subjects directory unless surfaces are reconstructed,
+    # and without one the summary reports FreeSurfer as not run
+    if freesurfer and not skip_reconall:
         inputnode = pe.Node(niu.IdentityInterface(fields=['subjects_dir']), name='inputnode')
         workflow.connect([
             (inputnode, anat_preproc_wf, [('subjects_dir', 'inputnode.subjects_dir')]),

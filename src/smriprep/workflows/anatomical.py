@@ -118,6 +118,7 @@ def init_anat_preproc_wf(
     name: str = 'anat_preproc_wf',
     skull_strip_fixed_seed: bool = False,
     fs_no_resume: bool = False,
+    skip_reconall: bool = False,
 ):
     """
     Stage the anatomical preprocessing steps of *sMRIPrep*.
@@ -159,10 +160,7 @@ def init_anat_preproc_wf(
         Directory in which to save derivatives
     freesurfer : :obj:`bool`
         Enable FreeSurfer surface reconstruction (increases runtime by 6h,
-        at the very least). Reconstruction is skipped if all derivatives that
-        depend on it were precomputed (see :py:func:`needs_reconall`), in which
-        case FreeSurfer's segmentations, inflated surfaces and curvature are not
-        written.
+        at the very least)
     hires : :obj:`bool`
         Enable sub-millimeter preprocessing in FreeSurfer
     longitudinal : :obj:`bool`
@@ -197,6 +195,12 @@ def init_anat_preproc_wf(
         EXPERT: Import pre-computed FreeSurfer reconstruction without resuming.
         The user is responsible for ensuring that all necessary files are present.
         (default: ``False``).
+    skip_reconall : :obj:`bool`
+        Skip FreeSurfer surface reconstruction, because every derivative that
+        would be read from the FreeSurfer subject was precomputed (see
+        :py:func:`needs_reconall`). FreeSurfer's segmentations and inflated
+        surfaces are then not written. Only used if ``freesurfer``
+        is enabled (default: ``False``).
 
     Inputs
     ------
@@ -290,6 +294,7 @@ def init_anat_preproc_wf(
         omp_nthreads=omp_nthreads,
         skull_strip_fixed_seed=skull_strip_fixed_seed,
         fs_no_resume=fs_no_resume,
+        skip_reconall=skip_reconall,
     )
     template_iterator_wf = init_template_iterator_wf(spaces=spaces, sloppy=sloppy)
     ds_std_volumes_wf = init_ds_anat_volumes_wf(
@@ -340,19 +345,15 @@ def init_anat_preproc_wf(
         ]),
     ])  # fmt:skip
 
-    # Without surface reconstruction, there is no FreeSurfer subject to read from
-    run_reconall = freesurfer and needs_reconall(precomputed, t2w=bool(t2w))
     if freesurfer:
-        if run_reconall:
+        # Without surface reconstruction, there is no FreeSurfer subject to read from
+        if not skip_reconall:
             ds_fs_segs_wf = init_ds_fs_segs_wf(
                 bids_root=bids_root,
                 output_dir=output_dir,
             )
             surface_derivatives_wf = init_surface_derivatives_wf()
             ds_surfaces_wf = init_ds_surfaces_wf(output_dir=output_dir, surfaces=['inflated'])
-            ds_curv_wf = init_ds_surface_metrics_wf(
-                bids_root=bids_root, output_dir=output_dir, metrics=['curv'], name='ds_curv_wf'
-            )
 
             workflow.connect([
                 (anat_fit_wf, surface_derivatives_wf, [
@@ -366,12 +367,6 @@ def init_anat_preproc_wf(
                 ]),
                 (surface_derivatives_wf, ds_surfaces_wf, [
                     ('outputnode.inflated', 'inputnode.inflated'),
-                ]),
-                (anat_fit_wf, ds_curv_wf, [
-                    ('outputnode.t1w_valid_list', 'inputnode.source_files'),
-                ]),
-                (surface_derivatives_wf, ds_curv_wf, [
-                    ('outputnode.curv', 'inputnode.curv'),
                 ]),
                 (anat_fit_wf, ds_fs_segs_wf, [
                     ('outputnode.t1w_valid_list', 'inputnode.source_files'),
@@ -415,6 +410,7 @@ def init_anat_preproc_wf(
             workflow.connect([
                 (anat_fit_wf, hcp_morphometrics_wf, [
                     ('outputnode.subject_id', 'inputnode.subject_id'),
+                    ('outputnode.curv', 'inputnode.curv'),
                     ('outputnode.sulc', 'inputnode.sulc'),
                     ('outputnode.thickness', 'inputnode.thickness'),
                     ('outputnode.midthickness', 'inputnode.midthickness'),
@@ -465,21 +461,6 @@ def init_anat_preproc_wf(
                 ]),
             ])  # fmt:skip
 
-            if run_reconall:
-                workflow.connect([
-                    (surface_derivatives_wf, hcp_morphometrics_wf, [
-                        ('outputnode.curv', 'inputnode.curv'),
-                    ]),
-                ])  # fmt:skip
-            elif curv := precomputed.get('surfaces', {}).get('curv'):
-                hcp_morphometrics_wf.inputs.inputnode.curv = curv
-            else:
-                raise ValueError(
-                    'CIFTI morphometrics require curvature (hemi-{L,R}_curv.shape.gii), '
-                    'which is not computed without surface reconstruction. Provide it with '
-                    'the precomputed surfaces, or disable CIFTI output.'
-                )
-
     return workflow
 
 
@@ -505,6 +486,7 @@ def init_anat_fit_wf(
     name='anat_fit_wf',
     skull_strip_fixed_seed: bool = False,
     fs_no_resume: bool = False,
+    skip_reconall: bool = False,
 ):
     """
     Stage the anatomical preprocessing steps of *sMRIPrep*.
@@ -554,8 +536,7 @@ def init_anat_fit_wf(
         Directory in which to save derivatives
     freesurfer : :obj:`bool`
         Enable FreeSurfer surface reconstruction (increases runtime by 6h,
-        at the very least). Reconstruction is skipped if all derivatives that
-        depend on it were precomputed (see :py:func:`needs_reconall`).
+        at the very least)
     hires : :obj:`bool`
         Enable sub-millimeter preprocessing in FreeSurfer
     longitudinal : :obj:`bool`
@@ -586,6 +567,11 @@ def init_anat_fit_wf(
         Do not use a random seed for skull-stripping - will ensure
         run-to-run replicability when used with --omp-nthreads 1
         (default: ``False``).
+    skip_reconall : :obj:`bool`
+        Skip FreeSurfer surface reconstruction, because every derivative that
+        would be read from the FreeSurfer subject was precomputed (see
+        :py:func:`needs_reconall`). The caller is responsible for checking this.
+        Only used if ``freesurfer`` is enabled (default: ``False``).
 
     Inputs
     ------
@@ -654,8 +640,7 @@ BIDS dataset."""
     brain_mask = images.get('mask')
     dseg = images.get('dseg')
     tpms = images.get('tpms')
-    # Skip surface reconstruction if everything read from the FreeSurfer subject was precomputed
-    run_reconall = freesurfer and needs_reconall(precomputed, t2w=bool(t2w))
+    run_reconall = freesurfer and not skip_reconall
 
     _report_precomputed(precomputed)
 
@@ -691,6 +676,7 @@ BIDS dataset."""
                 'sphere',
                 'thickness',
                 'sulc',
+                'curv',
                 'sphere_reg',
                 'sphere_reg_fsLR',
                 'sphere_reg_msm',
@@ -745,7 +731,16 @@ BIDS dataset."""
     # Stage 8 results: GIFTI surfaces
     surfaces_buffer = pe.Node(
         niu.IdentityInterface(
-            fields=['white', 'pial', 'midthickness', 'sphere', 'sphere_reg', 'thickness', 'sulc']
+            fields=[
+                'white',
+                'pial',
+                'midthickness',
+                'sphere',
+                'sphere_reg',
+                'thickness',
+                'sulc',
+                'curv',
+            ]
         ),
         name='surfaces_buffer',
     )
@@ -772,6 +767,7 @@ BIDS dataset."""
             ('sphere_reg', 'sphere_reg'),
             ('thickness', 'thickness'),
             ('sulc', 'sulc'),
+            ('curv', 'curv'),
         ]),
         (fsLR_buffer, outputnode, [('sphere_reg_fsLR', 'sphere_reg_fsLR')]),
         (msm_buffer, outputnode, [('sphere_reg_msm', 'sphere_reg_msm')]),
@@ -1072,22 +1068,17 @@ the brain-extracted T1w using `fast` [FSL {fsl_ver}, RRID:SCR_002823, @fsl_fast]
         return workflow
 
     # Stage 5: Surface reconstruction (--fs-no-reconall not set)
-    if not run_reconall:
-        LOGGER.info('ANAT Stage 5: Found pre-computed surfaces - skipping surface reconstruction')
-    elif not needs_reconall(precomputed):
-        LOGGER.info(
-            'ANAT Stage 5: Preparing surface reconstruction workflow, needed to coregister '
-            'T2w images (provide a preprocessed T2w image to skip it)'
-        )
-    else:
+    if run_reconall:
         LOGGER.info('ANAT Stage 5: Preparing surface reconstruction workflow')
+    else:
+        LOGGER.info('ANAT Stage 5: Found pre-computed surfaces - skipping surface reconstruction')
     surface_recon_wf = init_surface_recon_wf(
         name='surface_recon_wf',
         omp_nthreads=omp_nthreads,
         hires=hires,
         fs_no_resume=fs_no_resume,
         precomputed=precomputed,
-        reconall=run_reconall,
+        skip_reconall=not run_reconall,
     )
     if run_reconall and (t2w or flair):
         t2w_or_flair = 'T2-weighted' if t2w else 'FLAIR'
@@ -1242,7 +1233,7 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
     # TODO: Consider paring down or splitting into a subworkflow that can be called on-demand
     # A subworkflow would still need to check for precomputed outputs
     needed_anat_surfs = ['white', 'pial', 'midthickness']
-    needed_metrics = ['thickness', 'sulc']
+    needed_metrics = ['thickness', 'sulc', 'curv']
     needed_spheres = ['sphere_reg', 'sphere']
 
     surfaces = precomputed.get('surfaces', {})
@@ -1303,6 +1294,9 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
             ]),
         ])  # fmt:skip
     metrics = [metric for metric in needed_metrics if metric not in found_surfs]
+    # Curvature is only used for CIFTI morphometrics, so it may be missing without a subject
+    if not run_reconall and 'curv' in metrics:
+        metrics.remove('curv')
     if metrics:
         LOGGER.info(f'ANAT Stage 8: Creating GIFTI metrics for {metrics}')
         gifti_morph_wf = init_gifti_morphometrics_wf(morphometrics=metrics)
@@ -1430,7 +1424,11 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
     return workflow
 
 
-def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
+def needs_reconall(
+    precomputed: dict,
+    t2w: bool = False,
+    extra_requires: ty.Mapping[ty.Literal['images', 'surfaces'], ty.Iterable[str]] | None = None,
+) -> bool:
     """
     Determine whether FreeSurfer surface reconstruction is needed.
 
@@ -1440,6 +1438,8 @@ def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
     surfaces and morphometrics to GIFTI (Stage 8).
     Later stages work on the GIFTI surfaces, so if all of these derivatives
     were precomputed, no FreeSurfer subject is needed.
+    Callers may require further derivatives that their own workflows would
+    otherwise read from the FreeSurfer subject, with ``extra_requires``.
 
     Parameters
     ----------
@@ -1448,6 +1448,9 @@ def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
         :func:`~smriprep.utils.bids.collect_anat_derivatives`.
     t2w : :obj:`bool`
         Whether T2w images are to be preprocessed.
+    extra_requires : :obj:`dict`
+        Further precomputed derivatives to require, by group (``images`` or
+        ``surfaces``), e.g., ``{'surfaces': ['curv']}`` for CIFTI morphometrics.
 
     Returns
     -------
@@ -1455,17 +1458,22 @@ def needs_reconall(precomputed: dict, t2w: bool = False) -> bool:
         ``True`` if any of the above derivatives is missing.
 
     """
-    needed_surfs = ('white', 'pial', 'midthickness', 'thickness', 'sulc', 'sphere_reg', 'sphere')
-    images = precomputed.get('images', {})
     # Surfaces are only collected if both hemispheres are found
-    surfaces = precomputed.get('surfaces', {})
-    fsnative_xfms = precomputed.get('transforms', {}).get('fsnative') or {}
-    return not (
-        all(surf in surfaces for surf in needed_surfs)
-        and 'reverse' in fsnative_xfms
-        and 'mask' in images
-        and ('t2w_preproc' in images or not t2w)
-    )
+    required = {
+        'images': ['mask', *(['t2w_preproc'] if t2w else [])],
+        'surfaces': ['white', 'pial', 'midthickness', 'thickness', 'sulc', 'sphere_reg', 'sphere'],
+    }
+    for group, keys in (extra_requires or {}).items():
+        required[group] = [*required[group], *keys]
+
+    for group, keys in required.items():
+        if missing := [key for key in keys if key not in precomputed.get(group, {})]:
+            LOGGER.info(f'ANAT Surface reconstruction needed: missing precomputed {missing}')
+            return True
+    if 'reverse' not in (precomputed.get('transforms', {}).get('fsnative') or {}):
+        LOGGER.info('ANAT Surface reconstruction needed: missing fsnative-to-T1w transform')
+        return True
+    return False
 
 
 def init_anat_template_wf(
