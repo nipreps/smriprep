@@ -60,7 +60,7 @@ anat_fit_wfanat_template_wf:outoutputnodeoutreport:e -> anat_fit_wfanat_reports_
 anat_fit_wfanat_validate:outoutfile:e -> anat_fit_wfbrain_extraction_wf:ininputnodeinfiles:w;
 anat_fit_wfanat_validate:outoutfile:e -> anat_fit_wfsurface_recon_wf:ininputnodet1w:w;
 anat_fit_wfapplyrefined:outoutfile:e -> anat_fit_wfrefined_buffer:int1wbrain:w;
-anat_fit_wfbbreg:outoutltafile:e -> anat_fit_wfmerge_xfms:inin1:w;
+anat_fit_wfbbreg:outoutltafile:e -> anat_fit_wfmerge_xfms:inin2:w;
 anat_fit_wfbrain_extraction_wf:outoutputnodebiascorrected:e -> anat_fit_wft1w_buffer:int1wpreproc:w;
 anat_fit_wfbrain_extraction_wf:outoutputnodeoutfile:e -> anat_fit_wft1w_buffer:int1wbrain:w;
 anat_fit_wfbrain_extraction_wf:outoutputnodeoutmask:e -> anat_fit_wft1w_buffer:int1wmask:w;
@@ -91,7 +91,7 @@ anat_fit_wffast2bids:outout:e -> anat_fit_wfds_tpms_wf:ininputnodeanattpms:w;
 anat_fit_wffast:outpartialvolumefiles:e -> anat_fit_wffast2bids:ininlist:w;
 anat_fit_wffast:outpartialvolumemap:e -> anat_fit_wflut_t1w_dseg:inindseg:w;
 anat_fit_wffs2anat_buffer:outfsnative2anatxfm:e -> anat_fit_wfgifti_surface_wf:ininputnodefsnative2anatxfm:w;
-anat_fit_wffs2anat_buffer:outfsnative2anatxfm:e -> anat_fit_wfmerge_xfms:inin2:w;
+anat_fit_wffs2anat_buffer:outfsnative2anatxfm:e -> anat_fit_wfmerge_xfms:inin1:w;
 anat_fit_wffs2anat_buffer:outfsnative2anatxfm:e -> anat_fit_wfoutputnode:infsnative2t1wxfm:w;
 anat_fit_wffs2anat_buffer:outfsnative2anatxfm:e -> anat_fit_wfrefinement_wf:ininputnodefsnative2anatxfm:w;
 anat_fit_wffsLR_buffer:outsphereregfsLR:e -> anat_fit_wfmsm_sulc_wf:ininputnodesphereregfsLR:w;

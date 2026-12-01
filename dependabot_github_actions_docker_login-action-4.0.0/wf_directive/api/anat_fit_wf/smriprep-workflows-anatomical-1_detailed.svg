@@ -1216,8 +1216,8 @@
 <!-- anat_fit_wfbbreg&#45;&gt;anat_fit_wfmerge_xfms -->
 <g id="edge10" class="edge">
 <title>anat_fit_wfbbreg:e&#45;&gt;anat_fit_wfmerge_xfms:w</title>
-<path fill="none" stroke="black" d="M2562.18,-2490.12C2587.86,-2490.12 2674.26,-2486.18 2541.43,-2326 2476.43,-2247.62 2384.9,-2334.15 2324.56,-2252.12 2317.68,-2242.78 2311.81,-2228.41 2314.11,-2220.16"/>
-<polygon fill="black" stroke="black" points="2316,-2223.11 2322.3,-2214.6 2312.06,-2217.32 2316,-2223.11"/>
+<path fill="none" stroke="black" d="M2562.18,-2490.12C2587.86,-2490.12 2674.26,-2486.18 2541.43,-2326 2476.43,-2247.62 2384.47,-2334.46 2324.56,-2252.12 2310.64,-2233.01 2299.53,-2201.39 2312.78,-2191.53"/>
+<polygon fill="black" stroke="black" points="2313.42,-2194.99 2322.1,-2188.91 2311.52,-2188.25 2313.42,-2194.99"/>
 </g>
 <!-- anat_fit_wfgifti_spheres_wf&#45;&gt;anat_fit_wfds_spheres_wf -->
 <g id="edge50" class="edge">
@@ -1252,8 +1252,8 @@
 <!-- anat_fit_wffs2anat_buffer&#45;&gt;anat_fit_wfmerge_xfms -->
 <g id="edge41" class="edge">
 <title>anat_fit_wffs2anat_buffer:e&#45;&gt;anat_fit_wfmerge_xfms:w</title>
-<path fill="none" stroke="black" d="M2533.06,-2358.5C2541.9,-2358.5 2537.14,-2345.86 2532.06,-2338.62 2474.57,-2256.91 2380.62,-2334.83 2324.56,-2252.12 2311.29,-2232.56 2299.74,-2201.24 2312.83,-2191.5"/>
-<polygon fill="black" stroke="black" points="2313.41,-2194.97 2322.1,-2188.91 2311.52,-2188.23 2313.41,-2194.97"/>
+<path fill="none" stroke="black" d="M2533.06,-2358.5C2541.9,-2358.5 2537.14,-2345.86 2532.06,-2338.62 2474.57,-2256.91 2381.05,-2334.53 2324.56,-2252.12 2318,-2242.56 2312.01,-2228.27 2314.21,-2220.1"/>
+<polygon fill="black" stroke="black" points="2315.99,-2223.11 2322.3,-2214.6 2312.06,-2217.32 2315.99,-2223.11"/>
 </g>
 <!-- anat_fit_wffs2anat_buffer&#45;&gt;anat_fit_wfgifti_surface_wf -->
 <g id="edge40" class="edge">

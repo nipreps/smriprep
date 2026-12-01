@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>smriprep.workflows.anatomical &mdash; smriprep 0.20.1.dev16 documentation</title>
+  <title>smriprep.workflows.anatomical &mdash; smriprep 0.20.1.dev23 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=e08756c3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/banner.css?v=fd51b7f5" />
@@ -1277,8 +1277,8 @@
                 <span class="p">(</span><span class="s1">'outputnode.subject_id'</span><span class="p">,</span> <span class="s1">'subject_id'</span><span class="p">),</span>
                 <span class="p">(</span><span class="s1">'outputnode.subjects_dir'</span><span class="p">,</span> <span class="s1">'subjects_dir'</span><span class="p">),</span>
             <span class="p">]),</span>
-            <span class="p">(</span><span class="n">bbreg</span><span class="p">,</span> <span class="n">coreg_xfms</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out_lta_file'</span><span class="p">,</span> <span class="s1">'in1'</span><span class="p">)]),</span>
-            <span class="p">(</span><span class="n">fs2anat_buffer</span><span class="p">,</span> <span class="n">coreg_xfms</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'fsnative2anat_xfm'</span><span class="p">,</span> <span class="s1">'in2'</span><span class="p">)]),</span>
+            <span class="p">(</span><span class="n">fs2anat_buffer</span><span class="p">,</span> <span class="n">coreg_xfms</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'fsnative2anat_xfm'</span><span class="p">,</span> <span class="s1">'in1'</span><span class="p">)]),</span>
+            <span class="p">(</span><span class="n">bbreg</span><span class="p">,</span> <span class="n">coreg_xfms</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out_lta_file'</span><span class="p">,</span> <span class="s1">'in2'</span><span class="p">)]),</span>
             <span class="p">(</span><span class="n">coreg_xfms</span><span class="p">,</span> <span class="n">t2wtot1w_xfm</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out'</span><span class="p">,</span> <span class="s1">'in_xfms'</span><span class="p">)]),</span>
             <span class="p">(</span><span class="n">t2w_template_wf</span><span class="p">,</span> <span class="n">t2w_resample</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'outputnode.anat_ref'</span><span class="p">,</span> <span class="s1">'input_image'</span><span class="p">)]),</span>
             <span class="p">(</span><span class="n">t1w_buffer</span><span class="p">,</span> <span class="n">t2w_resample</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'t1w_preproc'</span><span class="p">,</span> <span class="s1">'reference_image'</span><span class="p">)]),</span>
@@ -1654,8 +1654,8 @@
         <span class="p">(</span><span class="n">n4_correct</span><span class="p">,</span> <span class="n">anat_merge</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'output_image'</span><span class="p">,</span> <span class="s1">'in_files'</span><span class="p">)]),</span>
         <span class="p">(</span><span class="n">anat_merge</span><span class="p">,</span> <span class="n">anat_reorient</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out_file'</span><span class="p">,</span> <span class="s1">'in_file'</span><span class="p">)]),</span>
         <span class="c1"># Combine orientation and template transforms</span>
-        <span class="p">(</span><span class="n">anat_conform_xfm</span><span class="p">,</span> <span class="n">merge_xfm</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out_lta'</span><span class="p">,</span> <span class="s1">'in1'</span><span class="p">)]),</span>
-        <span class="p">(</span><span class="n">anat_merge</span><span class="p">,</span> <span class="n">merge_xfm</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'transform_outputs'</span><span class="p">,</span> <span class="s1">'in2'</span><span class="p">)]),</span>
+        <span class="p">(</span><span class="n">anat_merge</span><span class="p">,</span> <span class="n">merge_xfm</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'transform_outputs'</span><span class="p">,</span> <span class="s1">'in1'</span><span class="p">)]),</span>
+        <span class="p">(</span><span class="n">anat_conform_xfm</span><span class="p">,</span> <span class="n">merge_xfm</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out_lta'</span><span class="p">,</span> <span class="s1">'in2'</span><span class="p">)]),</span>
         <span class="p">(</span><span class="n">merge_xfm</span><span class="p">,</span> <span class="n">concat_xfms</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out'</span><span class="p">,</span> <span class="s1">'in_xfms'</span><span class="p">)]),</span>
         <span class="c1"># Output</span>
         <span class="p">(</span><span class="n">anat_reorient</span><span class="p">,</span> <span class="n">outputnode</span><span class="p">,</span> <span class="p">[(</span><span class="s1">'out_file'</span><span class="p">,</span> <span class="s1">'anat_ref'</span><span class="p">)]),</span>
@@ -1843,6 +1843,7 @@
             <dd><a href="../../../../0.19.3/index.html">0.19.3</a></dd>
             <dd><a href="../../../../0.19.4/index.html">0.19.4</a></dd>
             <dd><a href="../../../../0.19.5/index.html">0.19.5</a></dd>
+            <dd><a href="../../../../0.19.6/index.html">0.19.6</a></dd>
             <dd><a href="../../../../0.20.0/index.html">0.20.0</a></dd>
             <dd><a href="../../../../0.8.0/index.html">0.8.0</a></dd>
             <dd><a href="../../../../0.8.0rc1/index.html">0.8.0rc1</a></dd>
