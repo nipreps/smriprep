@@ -13,6 +13,26 @@ This release adopts SPEC 0, subsequently dropping support for Python 3.11 and ea
 * MAINT: Adopt SPEC-0, bump minimum dependencies, and test on Python 3.14 (#579)
 
 
+0.19.6 (December 1, 2026)
+=========================
+Bug-fix release in the 0.19.x series.
+
+This release fixes the order in which anatomical transforms are concatenated.
+T2w images could be misregistered to the T1w reference when the FreeSurfer-to-T1w
+transform was far from the identity, and the conform and template transforms were
+composed in the wrong order when multiple T1w images were combined.
+
+* FIX: Anat xfm concatenation order (#595)
+
+0.19.5 (October 14, 2026)
+=========================
+Bug-fix release in the 0.19.x series.
+
+Backported fixes from 0.20.x that can be included in long-term support releases.
+
+* FIX: Correct notation for longitudinal arg value (#508)
+* FIX: Collect preprocessed T2w image in collect_derivatives (#512)
+
 0.19.4 (August 24, 2026)
 ========================
 Bug-fix release in the 0.19.x series.
