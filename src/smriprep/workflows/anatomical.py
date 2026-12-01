@@ -1178,8 +1178,8 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
                 ('outputnode.subject_id', 'subject_id'),
                 ('outputnode.subjects_dir', 'subjects_dir'),
             ]),
-            (bbreg, coreg_xfms, [('out_lta_file', 'in1')]),
-            (fs2anat_buffer, coreg_xfms, [('fsnative2anat_xfm', 'in2')]),
+            (fs2anat_buffer, coreg_xfms, [('fsnative2anat_xfm', 'in1')]),
+            (bbreg, coreg_xfms, [('out_lta_file', 'in2')]),
             (coreg_xfms, t2wtot1w_xfm, [('out', 'in_xfms')]),
             (t2w_template_wf, t2w_resample, [('outputnode.anat_ref', 'input_image')]),
             (t1w_buffer, t2w_resample, [('t1w_preproc', 'reference_image')]),
@@ -1550,8 +1550,8 @@ An anatomical {image_type}-reference map was computed after registration of
         (n4_correct, anat_merge, [('output_image', 'in_files')]),
         (anat_merge, anat_reorient, [('out_file', 'in_file')]),
         # Combine orientation and template transforms
-        (anat_conform_xfm, merge_xfm, [('out_lta', 'in1')]),
-        (anat_merge, merge_xfm, [('transform_outputs', 'in2')]),
+        (anat_merge, merge_xfm, [('transform_outputs', 'in1')]),
+        (anat_conform_xfm, merge_xfm, [('out_lta', 'in2')]),
         (merge_xfm, concat_xfms, [('out', 'in_xfms')]),
         # Output
         (anat_reorient, outputnode, [('out_file', 'anat_ref')]),
