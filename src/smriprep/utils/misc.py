@@ -47,6 +47,25 @@ def apply_lut(in_dseg, lut, newpath=None):
     return out_file
 
 
+def read_orig_nofix_euler(subjects_dir, subject_id):
+    """Read per-hemisphere Euler numbers before FreeSurfer topology correction."""
+    import re
+    from pathlib import Path
+
+    path = Path(subjects_dir) / subject_id / 'scripts' / 'recon-all.log'
+    try:
+        text = path.read_text(errors='replace')
+    except FileNotFoundError:
+        return [{}, {}]
+    matches = re.findall(
+        r'orig\.nofix[ \t]+lheno[ \t]*=[ \t]*(-?\d+),[ \t]*rheno[ \t]*=[ \t]*(-?\d+)',
+        text,
+    )
+    if not matches:
+        return [{}, {}]
+    return [{'EulerNumber': int(number)} for number in matches[-1]]
+
+
 def fs_isRunning(subjects_dir, subject_id, mtime_tol=86400, logger=None):
     """
     Checks FreeSurfer subjects dir for presence of recon-all blocking ``IsRunning`` files,
