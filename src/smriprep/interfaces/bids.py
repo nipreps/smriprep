@@ -22,7 +22,7 @@
 #
 """Interfaces for creating anatomical BIDS sources and FreeSurfer IDs."""
 
-from nipype.interfaces.base import File, SimpleInterface, TraitedSpec, traits
+from nipype.interfaces.base import File, SimpleInterface, TraitedSpec, isdefined, traits
 from nipype.interfaces.utility.base import _ravel
 
 from ..utils.misc import stringify_sessions
@@ -47,14 +47,14 @@ class BIDSSourceFile(SimpleInterface):
     output_spec = _BIDSSourceFileOutputSpec
 
     def _run_interface(self, runtime):
-        src = self.inputs.bids_info[self.inputs.anat_type]
+        anat_type = self.inputs.anat_type
+        src = self.inputs.bids_info.get(anat_type)
 
-        if not src and self.inputs.precomputed.get('images', {}).get(
-            f'{self.inputs.anat_type}_preproc'
-        ):
-            src = _ravel(self.inputs.bids_info['bold'])
-            self._results['source_file'] = _create_multi_source_file(src)
-            return runtime
+        if not src:
+            preprocessed = self.inputs.precomputed.get('images', {}).get(f'{anat_type}_preproc')
+            if not preprocessed:
+                raise ValueError(f'No {anat_type} source images or precomputed anatomical image')
+            src = _ravel(self.inputs.bids_info.get('bold') or []) or preprocessed
 
         self._results['source_file'] = _create_multi_source_file(
             src,
@@ -65,7 +65,7 @@ class BIDSSourceFile(SimpleInterface):
 
 class _CreateFreeSurferIDInputSpec(TraitedSpec):
     subject_id = traits.Str(mandatory=True, desc='BIDS Subject ID')
-    session_id = traits.Str(desc='BIDS session ID')
+    session_id = traits.Either(traits.Str, traits.List(traits.Str), None, desc='BIDS session IDs')
     exclude_session = traits.Bool(False, usedefault=True, desc='Do not append session ID')
 
 
@@ -78,9 +78,10 @@ class CreateFreeSurferID(SimpleInterface):
     output_spec = _CreateFreeSurferIDOutputSpec
 
     def _run_interface(self, runtime):
+        session_id = self.inputs.session_id
         self._results['subject_id'] = _create_fs_id(
             self.inputs.subject_id,
-            self.inputs.session_id or None,
+            session_id if isdefined(session_id) else None,
             exclude_session=self.inputs.exclude_session,
         )
         return runtime
@@ -109,10 +110,12 @@ def _create_multi_source_file(in_files, sessionwise=False):
 
     from nipype.utils.filemanip import filename_to_list
 
+    if not in_files:
+        raise ValueError('No BIDS source files were provided')
     if not isinstance(in_files, tuple | list):
-        return in_files
+        return str(in_files)
     elif len(in_files) == 1:
-        return in_files[0]
+        return str(in_files[0])
 
     p = Path(filename_to_list(in_files)[0])
     try:
