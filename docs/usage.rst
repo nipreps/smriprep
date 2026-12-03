@@ -36,7 +36,7 @@ The command-line interface of the docker wrapper
 ------------------------------------------------
 
 .. argparse::
-   :ref: smriprep_docker.get_parser
+   :ref: smriprep_docker.__main__.get_parser
    :prog: smriprep-docker
    :nodefault:
    :nodefaultconst:

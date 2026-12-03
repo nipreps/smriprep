@@ -1,0 +1,27 @@
+name: Pixi lock push
+
+on:
+  # zizmor: ignore[dangerous-triggers]
+  workflow_run:
+    workflows: ["Pixi lock"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  push-lockfile:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-slim
+    permissions:
+      contents: write # push the lockfile commit
+      actions: read # find and download the patch artifact
+      pull-requests: read # look up the PR head
+    steps:
+      - uses: nipreps/pixi-lock-action/push@f061ec3eb4b7246894ce4e5c3e37237cb0c9f445 # 1.0.0
+        id: find
+        with:
+          pixi-version: v0.85.0
+          bot-name: nipreps[bot]
+          bot-email: bot@nipreps.org
