@@ -965,18 +965,18 @@ def init_ds_anat_volumes_wf(
 
     gen_ref = pe.Node(GenerateSamplingReference(), name='gen_ref', mem_gb=0.01)
 
-    # Mask T1w preproc images
+    # Mask preprocessed anatomical images
     mask_anat = pe.Node(ApplyMask(), name='mask_anat')
 
-    # Resample T1w-space inputs
-    anat2std_t1w = pe.Node(
+    # Resample anatomical-space inputs
+    anat2std_image = pe.Node(
         ApplyTransforms(
             dimension=3,
             default_value=0,
             float=True,
             interpolation='LanczosWindowedSinc',
         ),
-        name='anat2std_t1w',
+        name='anat2std_image',
     )
 
     anat2std_mask = pe.Node(ApplyTransforms(interpolation='MultiLabel'), name='anat2std_mask')
@@ -987,16 +987,16 @@ def init_ds_anat_volumes_wf(
         name='anat2std_tpms',
     )
 
-    ds_std_t1w = pe.Node(
+    ds_std_anat = pe.Node(
         DerivativesDataSink(
             base_directory=output_dir,
             desc='preproc',
             compress=True,
         ),
-        name='ds_std_t1w',
+        name='ds_std_anat',
         run_without_submitting=True,
     )
-    ds_std_t1w.inputs.SkullStripped = True
+    ds_std_anat.inputs.SkullStripped = True
 
     ds_std_mask = pe.Node(
         DerivativesDataSink(base_directory=output_dir, desc='brain', suffix='mask', compress=True),
@@ -1031,12 +1031,12 @@ def init_ds_anat_volumes_wf(
             ('anat_preproc', 'in_file'),
             ('anat_mask', 'in_mask'),
         ]),
-        (mask_anat, anat2std_t1w, [('out_file', 'input_image')]),
+        (mask_anat, anat2std_image, [('out_file', 'input_image')]),
         (inputnode, anat2std_mask, [('anat_mask', 'input_image')]),
         (inputnode, anat2std_dseg, [('anat_dseg', 'input_image')]),
         (inputnode, anat2std_tpms, [('anat_tpms', 'input_image')]),
         (inputnode, gen_ref, [('anat_preproc', 'moving_image')]),
-        (anat2std_t1w, ds_std_t1w, [('output_image', 'in_file')]),
+        (anat2std_image, ds_std_anat, [('output_image', 'in_file')]),
         (anat2std_mask, ds_std_mask, [('output_image', 'in_file')]),
         (anat2std_dseg, ds_std_dseg, [('output_image', 'in_file')]),
         (anat2std_tpms, ds_std_tpms, [('output_image', 'in_file')]),
@@ -1046,11 +1046,11 @@ def init_ds_anat_volumes_wf(
         # Connect apply transforms nodes
         [
             (gen_ref, n, [('out_file', 'reference_image')])
-            for n in (anat2std_t1w, anat2std_mask, anat2std_dseg, anat2std_tpms)
+            for n in (anat2std_image, anat2std_mask, anat2std_dseg, anat2std_tpms)
         ]
         + [
             (inputnode, n, [('anat2std_xfm', 'transforms')])
-            for n in (anat2std_t1w, anat2std_mask, anat2std_dseg, anat2std_tpms)
+            for n in (anat2std_image, anat2std_mask, anat2std_dseg, anat2std_tpms)
         ]
         + [
             (inputnode, n, [
@@ -1058,7 +1058,7 @@ def init_ds_anat_volumes_wf(
                 ('space', 'space'),
                 ('resolution', 'resolution'),
             ])
-            for n in (ds_std_t1w, ds_std_mask, ds_std_dseg, ds_std_tpms)
+            for n in (ds_std_anat, ds_std_mask, ds_std_dseg, ds_std_tpms)
         ]
     )  # fmt:skip
 

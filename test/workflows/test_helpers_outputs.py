@@ -196,7 +196,7 @@ def test_init_outputs_workflow_smoke(monkeypatch):
     assert wf_surf.get_node('ds_sphere_reg_msm').inputs.desc == 'msmsulc'
     assert 'ds_curv' in {n.name for n in wf_metrics._get_all_nodes()}
     assert 'ds_curv' in {n.name for n in wf_grayord._get_all_nodes()}
-    assert 'anat2std_t1w' in {n.name for n in wf_vol._get_all_nodes()}
+    assert 'anat2std_image' in {n.name for n in wf_vol._get_all_nodes()}
     assert 'ds_anat_fsaseg' in {n.name for n in wf_fssegs._get_all_nodes()}
     assert 'ds_surf_mask' in {n.name for n in wf_smask._get_all_nodes()}
     assert 'ds_std2anat_xfm' in {n.name for n in wf_treg._get_all_nodes()}
