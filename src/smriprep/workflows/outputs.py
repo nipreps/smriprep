@@ -744,6 +744,9 @@ def init_ds_surfaces_wf(
     ``<surface>``
         Left and right GIFTIs for each surface passed to ``surfaces``
 
+    euler_metadata
+        Left and right metadata dictionaries when include_euler is enabled.
+
     Outputs
     -------
     ``<surface>``

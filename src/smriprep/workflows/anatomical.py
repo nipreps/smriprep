@@ -1242,9 +1242,10 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
         )
         euler = pe.Node(
             niu.Function(function=read_orig_nofix_euler, output_names=['metadata']),
-            name='read_orig_nofix_euler',
+            name='euler',
             run_without_submitting=True,
         )
+        euler.interface._always_run = True
         workflow.connect([
             (surface_recon_wf, gifti_surfaces_wf, [
                 ('outputnode.subject_id', 'inputnode.subject_id'),
