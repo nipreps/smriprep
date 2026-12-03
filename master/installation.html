@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Installation &mdash; smriprep 0.20.1.dev23 documentation</title>
+  <title>Installation &mdash; smriprep 0.20.1.dev42 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e08756c3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/banner.css?v=fd51b7f5" />
@@ -54,7 +54,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#singularity-recommended-for-hpc">Singularity (recommended for HPC)</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="#manually-prepared-environment-python-3-5">Manually Prepared Environment (Python 3.5+)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#manually-prepared-environment-python-3-13">Manually Prepared Environment (Python 3.13+)</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#external-dependencies">External Dependencies</a></li>
 </ul>
 </li>
@@ -99,7 +99,7 @@
 <h1>Installation<a class="headerlink" href="#id1" title="Link to this heading"></a></h1>
 <p>There are two ways of getting <em>sMRIPrep</em> installed:</p>
 <ul class="simple">
-<li><p>within a <a class="reference internal" href="#manually-prepared-environment-python-3-5">Manually Prepared Environment (Python 3.5+)</a>, also known as
+<li><p>within a <a class="reference internal" href="#manually-prepared-environment-python-3-13">Manually Prepared Environment (Python 3.13+)</a>, also known as
 <em>bare-metal installation</em>; or</p></li>
 <li><p>using container technologies (RECOMMENDED), such as
 <a class="reference external" href="https://fmriprep.readthedocs.io/en/stable/docker.html">Docker</a> or
@@ -192,8 +192,8 @@ and extra steps necessary for execution.
 Please make sure you <a class="reference external" href="singularity.html">follow our tips and tricks to run sMRIPrep’s Singularity images</a>.</p>
 </section>
 </section>
-<section id="manually-prepared-environment-python-3-5">
-<h2>Manually Prepared Environment (Python 3.5+)<a class="headerlink" href="#manually-prepared-environment-python-3-5" title="Link to this heading"></a></h2>
+<section id="manually-prepared-environment-python-3-13">
+<h2>Manually Prepared Environment (Python 3.13+)<a class="headerlink" href="#manually-prepared-environment-python-3-13" title="Link to this heading"></a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>This method is not recommended! Please checkout container alternatives
@@ -206,7 +206,7 @@ system’s <code class="docutils literal notranslate"><span class="pre">$PATH</s
 A relatively interpretable description of how your environment can be set-up
 is found in the <a class="reference external" href="https://github.com/nipreps/smriprep/blob/master/Dockerfile">Dockerfile</a>.
 As an additional installation setting, FreeSurfer requires a license file (see <a class="reference internal" href="usage.html#fs-license"><span class="std std-ref">The FreeSurfer license</span></a>).</p>
-<p>On a functional Python 3.5 (or above) environment with <code class="docutils literal notranslate"><span class="pre">pip</span></code> installed,
+<p>On a functional Python 3.13 (or above) environment with <code class="docutils literal notranslate"><span class="pre">pip</span></code> installed,
 <em>sMRIPrep</em> can be installed using the habitual command</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ python -m pip install smriprep
 </pre></div>
@@ -217,7 +217,7 @@ As an additional installation setting, FreeSurfer requires a license file (see <
 </div>
 <section id="external-dependencies">
 <h3>External Dependencies<a class="headerlink" href="#external-dependencies" title="Link to this heading"></a></h3>
-<p><em>sMRIPrep</em> is written using Python 3.5 (or above), and is based on
+<p><em>sMRIPrep</em> is written using Python 3.13 (or above), and is based on
 <a class="reference external" href="https://nipype.readthedocs.io/en/latest/">nipype</a>.</p>
 <p><em>sMRIPrep</em> requires some other neuroimaging software tools that are
 not handled by the Python’s packaging system (Pypi) used to deploy
@@ -293,6 +293,7 @@ the <code class="docutils literal notranslate"><span class="pre">smriprep</span>
             <dd><a href="../0.19.5/installation.html">0.19.5</a></dd>
             <dd><a href="../0.19.6/installation.html">0.19.6</a></dd>
             <dd><a href="../0.20.0/installation.html">0.20.0</a></dd>
+            <dd><a href="../0.21.0/installation.html">0.21.0</a></dd>
             <dd><a href="../0.8.0/installation.html">0.8.0</a></dd>
             <dd><a href="../0.8.0rc1/installation.html">0.8.0rc1</a></dd>
             <dd><a href="../0.8.0rc2/installation.html">0.8.0rc2</a></dd>

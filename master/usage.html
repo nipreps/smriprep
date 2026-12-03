@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Usage &mdash; smriprep 0.20.1.dev23 documentation</title>
+  <title>Usage &mdash; smriprep 0.20.1.dev42 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e08756c3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/banner.css?v=fd51b7f5" />
@@ -312,29 +312,33 @@ Example:</p>
 </section>
 <section id="the-command-line-interface-of-the-docker-wrapper">
 <h2>The command-line interface of the docker wrapper<a class="headerlink" href="#the-command-line-interface-of-the-docker-wrapper" title="Link to this heading"></a></h2>
-<p><p>The sMRIPrep on Docker wrapper.</p>
-<p>This is a lightweight Python wrapper to run sMRIPrep.
+<p><p>The <em>sMRIPrep</em> on Docker wrapper</p>
+<p>This is a lightweight Python wrapper to run <em>sMRIPrep</em>.
 Docker must be installed and running. This can be checked
 running</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">info</span>
 </pre></div>
 </div>
-<p>Please report any feedback to our GitHub repository
-(<a class="reference external" href="https://github.com/nipreps/smriprep">https://github.com/nipreps/smriprep</a>) and do not
-forget to credit all the authors of software that sMRIPrep
-uses (consider using the citation boilerplate included in the
-individual reports).</p>
+<p>Please acknowledge this work using the citation boilerplate that <em>sMRIPrep</em> includes
+in the visual report generated for every subject processed.
+For a more detailed description of the citation boilerplate and its relevance,
+please check out the
+<a class="reference external" href="https://www.nipreps.org/intro/transparency/#citation-boilerplates">NiPreps documentation</a>.
+Please report any feedback to our <a class="reference external" href="https://github.com/nipreps/smriprep">GitHub repository</a>.</p>
 </p>
 <div class="highlight-default notranslate" id="smriprep-docker"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">smriprep</span><span class="o">-</span><span class="n">docker</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">version</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">i</span> <span class="n">IMG</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">w</span> <span class="n">WORK_DIR</span><span class="p">]</span>
-                       <span class="p">[</span><span class="o">-</span><span class="n">d</span> <span class="n">PATH</span> <span class="p">[</span><span class="n">PATH</span> <span class="o">...</span><span class="p">]]</span> <span class="p">[</span><span class="o">--</span><span class="n">fs</span><span class="o">-</span><span class="n">license</span><span class="o">-</span><span class="n">file</span> <span class="n">PATH</span><span class="p">]</span>
-                       <span class="p">[</span><span class="o">--</span><span class="n">fs</span><span class="o">-</span><span class="n">subjects</span><span class="o">-</span><span class="nb">dir</span> <span class="n">PATH</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">use</span><span class="o">-</span><span class="n">plugin</span> <span class="n">PATH</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">output</span><span class="o">-</span><span class="n">spaces</span> <span class="p">[</span><span class="n">OUTPUT_SPACES</span> <span class="o">...</span><span class="p">]]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">fs</span><span class="o">-</span><span class="n">license</span><span class="o">-</span><span class="n">file</span> <span class="n">PATH</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">fs</span><span class="o">-</span><span class="n">subjects</span><span class="o">-</span><span class="nb">dir</span> <span class="n">PATH</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">-</span><span class="n">d</span> <span class="n">PATH</span> <span class="p">[</span><span class="n">PATH</span> <span class="o">...</span><span class="p">]]</span> <span class="p">[</span><span class="o">--</span><span class="n">use</span><span class="o">-</span><span class="n">plugin</span> <span class="n">PATH</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">bids</span><span class="o">-</span><span class="nb">filter</span><span class="o">-</span><span class="n">file</span> <span class="n">PATH</span><span class="p">]</span>
                        <span class="p">[</span><span class="o">--</span><span class="n">patch</span> <span class="n">PACKAGE</span><span class="o">=</span><span class="n">PATH</span> <span class="p">[</span><span class="n">PACKAGE</span><span class="o">=</span><span class="n">PATH</span> <span class="o">...</span><span class="p">]]</span> <span class="p">[</span><span class="o">--</span><span class="n">shell</span><span class="p">]</span>
-                       <span class="p">[</span><span class="o">--</span><span class="n">config</span> <span class="n">PATH</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">e</span> <span class="n">ENV_VAR</span> <span class="n">value</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">u</span> <span class="n">USER</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">tty</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">config</span> <span class="n">PATH</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">e</span> <span class="n">ENV_VAR</span> <span class="n">value</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">u</span> <span class="n">USER</span><span class="p">]</span>
+                       <span class="p">[</span><span class="o">--</span><span class="n">network</span> <span class="n">NETWORK</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">tty</span><span class="p">]</span>
                        <span class="p">[</span><span class="n">bids_dir</span><span class="p">]</span> <span class="p">[</span><span class="n">output_dir</span><span class="p">]</span> <span class="p">[{</span><span class="n">participant</span><span class="p">}]</span>
 </pre></div>
 </div>
 <section id="smriprep-docker-positional-arguments">
-<span id="smriprep_docker-get_parser-positional-arguments"></span><h3>Positional Arguments<a class="headerlink" href="#smriprep-docker-positional-arguments" title="Link to this heading"></a></h3>
+<span id="smriprep_docker.__main__-get_parser-positional-arguments"></span><h3>Positional Arguments<a class="headerlink" href="#smriprep-docker-positional-arguments" title="Link to this heading"></a></h3>
 <dl class="option-list">
 <dt><kbd>bids_dir</kbd></dt>
 <dd></dd>
@@ -346,7 +350,7 @@ individual reports).</p>
 </dl>
 </section>
 <section id="smriprep-docker-named-arguments">
-<span id="smriprep_docker-get_parser-named-arguments"></span><h3>Named Arguments<a class="headerlink" href="#smriprep-docker-named-arguments" title="Link to this heading"></a></h3>
+<span id="smriprep_docker.__main__-get_parser-named-arguments"></span><h3>Named Arguments<a class="headerlink" href="#smriprep-docker-named-arguments" title="Link to this heading"></a></h3>
 <dl class="option-list">
 <dt><kbd>-h, --help</kbd></dt>
 <dd><p>show this help message and exit</p>
@@ -360,44 +364,47 @@ individual reports).</p>
 </dl>
 </section>
 <section id="smriprep-docker-wrapper-options">
-<span id="smriprep_docker-get_parser-wrapper-options"></span><h3>Wrapper options<a class="headerlink" href="#smriprep-docker-wrapper-options" title="Link to this heading"></a></h3>
-<p>Standard options that require mapping files into the container</p>
+<span id="smriprep_docker.__main__-get_parser-wrapper-options"></span><h3>Wrapper options<a class="headerlink" href="#smriprep-docker-wrapper-options" title="Link to this heading"></a></h3>
+<p>Standard options that require mapping files into the container; see smriprep usage for complete descriptions</p>
 <dl class="option-list">
 <dt><kbd>-w, --work-dir</kbd></dt>
-<dd><p>path where intermediate results should be stored</p>
-</dd>
+<dd></dd>
+<dt><kbd>--output-spaces</kbd></dt>
+<dd></dd>
+<dt><kbd>--fs-license-file</kbd></dt>
+<dd></dd>
+<dt><kbd>--fs-subjects-dir</kbd></dt>
+<dd></dd>
 <dt><kbd>-d, --derivatives</kbd></dt>
 <dd><p>Search PATH(s) for pre-computed derivatives.</p>
 </dd>
-<dt><kbd>--fs-license-file</kbd></dt>
-<dd><p>Path to FreeSurfer license key file. Get it (for free) by registering at <a class="reference external" href="https://surfer.nmr.mgh.harvard.edu/registration.html">https://surfer.nmr.mgh.harvard.edu/registration.html</a></p>
-</dd>
-<dt><kbd>--fs-subjects-dir</kbd></dt>
-<dd><p>Path to existing FreeSurfer subjects directory to reuse. (default: OUTPUT_DIR/freesurfer)</p>
-</dd>
 <dt><kbd>--use-plugin</kbd></dt>
-<dd><p>nipype plugin configuration file</p>
-</dd>
+<dd></dd>
+<dt><kbd>--bids-filter-file</kbd></dt>
+<dd></dd>
 </dl>
 </section>
 <section id="smriprep-docker-developer-options">
-<span id="smriprep_docker-get_parser-developer-options"></span><h3>Developer options<a class="headerlink" href="#smriprep-docker-developer-options" title="Link to this heading"></a></h3>
-<p>Tools for testing and debugging sMRIPrep</p>
+<span id="smriprep_docker.__main__-get_parser-developer-options"></span><h3>Developer options<a class="headerlink" href="#smriprep-docker-developer-options" title="Link to this heading"></a></h3>
+<p>Tools for testing and debugging SMRIPREP</p>
 <dl class="option-list">
 <dt><kbd>--patch</kbd></dt>
-<dd><p>local repository to use within container</p>
+<dd><p>Sequence of PACKAGE=PATH specifications to patch a Python package into the container Python environment.</p>
 </dd>
 <dt><kbd>--shell</kbd></dt>
-<dd><p>open shell in image instead of running sMRIPrep</p>
+<dd><p>Open shell in image instead of running SMRIPREP</p>
 </dd>
 <dt><kbd>--config</kbd></dt>
 <dd><p>Use custom nipype.cfg file</p>
 </dd>
 <dt><kbd>-e, --env</kbd></dt>
-<dd><p>Set custom environment variable within container</p>
+<dd><p>Set custom environment variables within container</p>
 </dd>
 <dt><kbd>-u, --user</kbd></dt>
-<dd><p>Run container as a given user/uid</p>
+<dd><p>Run container as a given user/uid. Additionally, group/gid can beassigned, (i.e., –user &lt;UID&gt;:&lt;GID&gt;)</p>
+</dd>
+<dt><kbd>--network</kbd></dt>
+<dd><p>Run container with a different network driver (“none” to simulate no internet connection)</p>
 </dd>
 <dt><kbd>--no-tty</kbd></dt>
 <dd><p>Run docker without TTY flag -it</p>
@@ -513,6 +520,7 @@ RUNNING: docker run --rm -it -v /path/to/data/dir:/data:ro \
             <dd><a href="../0.19.5/usage.html">0.19.5</a></dd>
             <dd><a href="../0.19.6/usage.html">0.19.6</a></dd>
             <dd><a href="../0.20.0/usage.html">0.20.0</a></dd>
+            <dd><a href="../0.21.0/usage.html">0.21.0</a></dd>
             <dd><a href="../0.8.0/usage.html">0.8.0</a></dd>
             <dd><a href="../0.8.0rc1/usage.html">0.8.0rc1</a></dd>
             <dd><a href="../0.8.0rc2/usage.html">0.8.0rc2</a></dd>
