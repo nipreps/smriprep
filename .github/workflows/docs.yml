@@ -160,24 +160,14 @@ jobs:
           ref: ${{ needs.resolve_context.outputs.source_sha }}
           persist-credentials: false
 
-      - name: Install Graphviz
-        run: |
-          sudo apt update
-          sudo apt -y install graphviz
-
-      - name: Set up Python 3.14
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: "3.14"
-
-      - name: Update pip
-        run: pip install --upgrade pip
-
-      - name: Install deps and package
-        run: pip install -r docs/requirements.txt .
+          pixi-version: v0.85.0
+          environments: docs
+          locked: true
 
       - name: Build only this commit
-        run: make -C docs NO_ET=1 SPHINXOPTS="-W" BUILDDIR="_build/no_version_html" html
+        run: pixi run -e docs docs NO_ET=1 SPHINXOPTS="-W" BUILDDIR="_build/no_version_html"
 
       - name: Upload unversioned docs artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -223,7 +213,7 @@ jobs:
         if: steps.versioned.outputs.build_versioned == 'true'
         env:
           SOURCE_REF_NAME: ${{ needs.resolve_context.outputs.source_ref_name }}
-        run: make -f ./docs/Makefile NO_ET=1 versioned CURBRANCH="${SOURCE_REF_NAME}"
+        run: pixi run -e docs make -f ./docs/Makefile NO_ET=1 versioned CURBRANCH="${SOURCE_REF_NAME}"
 
       - name: Save versioned docs cache
         if: steps.versioned.outputs.build_versioned == 'true' && steps.docs-cache-restore.outputs.cache-hit != 'true'

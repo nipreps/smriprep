@@ -45,16 +45,6 @@ NiPreps = "https://www.nipreps.org/"
 
 [project.optional-dependencies]
 datalad = ["datalad"]
-doc = [
-    "nbsphinx",
-    "packaging",
-    "pydot",
-    "sphinx",
-    "sphinx-argparse",
-    "sphinx_rtd_theme",
-    "sphinxcontrib-napoleon",
-    "sphinxcontrib-versioning",
-]
 duecredit = ["duecredit"]
 test = [
     "coverage[toml] >= 7.6.2",
@@ -65,12 +55,23 @@ test = [
 ]
 style = ["flake8"]
 # Aliases
-docs = ["smriprep[doc]"]
 tests = ["smriprep[test]"]
-all = ["smriprep[datalad,doc,duecredit,test]"]
+all = ["smriprep[datalad,duecredit,test]"]
 
 [project.scripts]
 smriprep = "smriprep.cli.run:main"
+
+[dependency-groups]
+doc = [
+    "nbsphinx",
+    "packaging",
+    "pydot",
+    "sphinx",
+    "sphinx-argparse",
+    "sphinx_rtd_theme",
+    "sphinxcontrib-napoleon",
+    "sphinxcontrib-versioning @ git+https://github.com/effigies/sphinxcontrib-versioning.git@master",
+]
 
 #
 # Hatch configurations
@@ -241,6 +242,7 @@ FSLDIR = "$CONDA_PREFIX"
 default = ["production", "conda"]  # "bare-metal"
 dev = ["test", "conda"]
 min = ["test", "conda", "min"]
+docs = ["doc"]
 # Use "smriprep" feature for container environment, so it is identifiable
 smriprep = ["production", "container", "conda"]
 
@@ -252,6 +254,14 @@ smriprep = { path = ".", editable = false }
 [tool.pixi.feature.test.tasks]
 fetch-templates = "python scripts/fetch_templates.py"
 test = { cmd = "pytest --cov-report term-missing --durations=20 --durations-min=1.0 -n auto", depends-on = ["fetch-templates"], env = { FSLOUTPUTTYPE = "NIFTI_GZ" } }
+
+[tool.pixi.feature.doc.dependencies]
+python = "3.14.*"  # h5py has no wheels for newer Pythons
+graphviz = ">=12.2"
+[tool.pixi.feature.doc.pypi-dependencies]
+smriprep-docker = { path = "wrapper", editable = true }
+[tool.pixi.feature.doc.tasks]
+docs = "make -C docs html"
 
 [tool.pixi.feature.min]
 solve-strategy = "lowest-direct"
