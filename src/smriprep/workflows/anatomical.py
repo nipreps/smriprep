@@ -771,9 +771,9 @@ BIDS dataset."""
     workflow.connect([
         (outputnode, anat_reports_wf, [
             ('t1w_valid_list', 'inputnode.source_file'),
-            ('t1w_preproc', 'inputnode.t1w_preproc'),
-            ('t1w_mask', 'inputnode.t1w_mask'),
-            ('t1w_dseg', 'inputnode.t1w_dseg'),
+            ('t1w_preproc', 'inputnode.anat_preproc'),
+            ('t1w_mask', 'inputnode.anat_mask'),
+            ('t1w_dseg', 'inputnode.anat_dseg'),
             ('template', 'inputnode.template'),
             ('anat2std_xfm', 'inputnode.anat2std_xfm'),
             ('subjects_dir', 'inputnode.subjects_dir'),
@@ -811,7 +811,7 @@ non-uniformity (INU) with `N4BiasFieldCorrection` [@n4], distributed with ANTs {
                 ('outputnode.anat_valid_list', 'source_files'),
             ]),
             (anat_template_wf, anat_reports_wf, [
-                ('outputnode.out_report', 'inputnode.t1w_conform_report'),
+                ('outputnode.out_report', 'inputnode.anat_conform_report'),
             ]),
             (anat_template_wf, ds_template_wf, [
                 ('outputnode.anat_realign_xfm', 'inputnode.anat_ref_xfms'),

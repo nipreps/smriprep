@@ -29,6 +29,7 @@ import nibabel as nb
 import numpy as np
 import pytest
 from nipype.interfaces.base import Undefined
+from niworkflows.utils.spaces import SpatialReferences
 
 from smriprep.workflows.outputs import (
     _bids_relative,
@@ -44,6 +45,7 @@ from smriprep.workflows.outputs import (
     _pop,
     _read_json,
     _rpt_masks,
+    init_anat_reports_wf,
     init_ds_anat_volumes_wf,
     init_ds_dseg_wf,
     init_ds_fs_registration_wf,
@@ -196,7 +198,7 @@ def test_init_outputs_workflow_smoke(monkeypatch):
     assert wf_surf.get_node('ds_sphere_reg_msm').inputs.desc == 'msmsulc'
     assert 'ds_curv' in {n.name for n in wf_metrics._get_all_nodes()}
     assert 'ds_curv' in {n.name for n in wf_grayord._get_all_nodes()}
-    assert 'anat2std_image' in {n.name for n in wf_vol._get_all_nodes()}
+    assert {'anat2std_image', 'ds_std_anat'} <= {n.name for n in wf_vol._get_all_nodes()}
     assert 'ds_anat_fsaseg' in {n.name for n in wf_fssegs._get_all_nodes()}
     assert 'ds_surf_mask' in {n.name for n in wf_smask._get_all_nodes()}
     assert 'ds_std2anat_xfm' in {n.name for n in wf_treg._get_all_nodes()}
@@ -225,3 +227,29 @@ def test_init_outputs_workflow_smoke(monkeypatch):
     assert {'select_tpl', 'select_xfm', 'spacesource'} <= {
         node.name for node in template_iter._get_all_nodes()
     }
+
+
+@pytest.mark.parametrize('modality', ['T1w', 'T2w'])
+def test_anat_report_sink_uses_source_modality(tmp_path, monkeypatch, modality):
+    monkeypatch.setattr(
+        'smriprep.workflows.outputs.fetch_template_files',
+        lambda template, specs=None, sloppy=False: {'t1w': 'x', 'mask': 'y', 't2w': Undefined},
+    )
+    spaces = SpatialReferences([('MNI152NLin2009cAsym', {'res': 1})])
+    spaces.checkpoint()
+    wf = init_anat_reports_wf(spaces=spaces, freesurfer=False, output_dir=str(tmp_path))
+    inputs = wf.get_node('inputnode')
+    assert all(
+        name in inputs.inputs.copyable_trait_names()
+        for name in ('anat_preproc', 'anat_mask', 'anat_dseg', 'anat_conform_report')
+    )
+    sink = wf.get_node('ds_std_anat_report').interface
+    source = tmp_path / f'sub-01_{modality}.nii.gz'
+    source.touch()
+    report = tmp_path / 'report.svg'
+    report.write_text('<svg/>')
+    sink.inputs.source_file = [str(source)]
+    sink.inputs.in_file = str(report)
+    sink.inputs.space = 'MNI152NLin2009cAsym'
+    result = sink.run(cwd=str(tmp_path))
+    assert result.outputs.out_file.endswith(f'_space-MNI152NLin2009cAsym_{modality}.svg')

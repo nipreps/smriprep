@@ -58,23 +58,18 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
     Inputs
     ------
     source_file
-        Input T1w image
-    std_t1w
-        T1w image resampled to standard space
-    std_mask
-        Mask of skull-stripped template
-    subject_dir
+        Input anatomical image
+    subjects_dir
         FreeSurfer SUBJECTS_DIR
     subject_id
         FreeSurfer subject ID
-    t1w_conform_report
+    anat_conform_report
         Conformation report
-    t1w_preproc
-        The T1w reference map, which is calculated as the average of bias-corrected
-        and preprocessed T1w images, defining the anatomical space.
-    t1w_dseg
-        Segmentation in T1w space
-    t1w_mask
+    anat_preproc
+        Preprocessed reference image defining the anatomical space.
+    anat_dseg
+        Segmentation in anatomical space
+    anat_mask
         Brain (binary) mask estimated by brain extraction.
     template
         Template space and specifications
@@ -89,13 +84,13 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
 
     inputfields = [
         'source_file',
-        't1w_preproc',
-        't1w_mask',
-        't1w_dseg',
+        'anat_preproc',
+        'anat_mask',
+        'anat_dseg',
         'template',
         'anat2std_xfm',
         # May be missing
-        't1w_conform_report',
+        'anat_conform_report',
         'subject_id',
         'subjects_dir',
     ]
@@ -103,47 +98,47 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
 
     seg_rpt = pe.Node(ROIsPlot(colors=['b', 'magenta'], levels=[1.5, 2.5]), name='seg_rpt')
 
-    t1w_conform_check = pe.Node(
+    anat_conform_check = pe.Node(
         niu.Function(function=_empty_report),
-        name='t1w_conform_check',
+        name='anat_conform_check',
         run_without_submitting=True,
     )
 
-    ds_t1w_conform_report = pe.Node(
+    ds_anat_conform_report = pe.Node(
         DerivativesDataSink(base_directory=output_dir, desc='conform', datatype='figures'),
-        name='ds_t1w_conform_report',
+        name='ds_anat_conform_report',
         run_without_submitting=True,
     )
 
-    ds_t1w_dseg_mask_report = pe.Node(
+    ds_anat_dseg_mask_report = pe.Node(
         DerivativesDataSink(base_directory=output_dir, suffix='dseg', datatype='figures'),
-        name='ds_t1w_dseg_mask_report',
+        name='ds_anat_dseg_mask_report',
         run_without_submitting=True,
     )
 
     # fmt:off
     workflow.connect([
-        (inputnode, t1w_conform_check, [('t1w_conform_report', 'in_file')]),
-        (t1w_conform_check, ds_t1w_conform_report, [('out', 'in_file')]),
-        (inputnode, ds_t1w_conform_report, [('source_file', 'source_file')]),
-        (inputnode, ds_t1w_dseg_mask_report, [('source_file', 'source_file')]),
-        (inputnode, seg_rpt, [('t1w_preproc', 'in_file'),
-                              ('t1w_mask', 'in_mask'),
-                              ('t1w_dseg', 'in_rois')]),
-        (seg_rpt, ds_t1w_dseg_mask_report, [('out_report', 'in_file')]),
+        (inputnode, anat_conform_check, [('anat_conform_report', 'in_file')]),
+        (anat_conform_check, ds_anat_conform_report, [('out', 'in_file')]),
+        (inputnode, ds_anat_conform_report, [('source_file', 'source_file')]),
+        (inputnode, ds_anat_dseg_mask_report, [('source_file', 'source_file')]),
+        (inputnode, seg_rpt, [('anat_preproc', 'in_file'),
+                              ('anat_mask', 'in_mask'),
+                              ('anat_dseg', 'in_rois')]),
+        (seg_rpt, ds_anat_dseg_mask_report, [('out_report', 'in_file')]),
     ])
     # fmt:on
 
     if spaces._cached is not None and spaces.cached.references:
         template_iterator_wf = init_template_iterator_wf(spaces=spaces, sloppy=sloppy)
-        t1w_std = pe.Node(
+        anat_std = pe.Node(
             ApplyTransforms(
                 dimension=3,
                 default_value=0,
                 float=True,
                 interpolation='LanczosWindowedSinc',
             ),
-            name='t1w_std',
+            name='anat_std',
         )
         mask_std = pe.Node(
             ApplyTransforms(
@@ -167,9 +162,9 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
         norm_rpt = pe.Node(SimpleBeforeAfter(), name='norm_rpt', mem_gb=0.1)
         norm_rpt.inputs.after_label = 'Participant'  # after
 
-        ds_std_t1w_report = pe.Node(
-            DerivativesDataSink(base_directory=output_dir, suffix='T1w', datatype='figures'),
-            name='ds_std_t1w_report',
+        ds_std_anat_report = pe.Node(
+            DerivativesDataSink(base_directory=output_dir, datatype='figures'),
+            name='ds_std_anat_report',
             run_without_submitting=True,
         )
 
@@ -179,9 +174,9 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
                 ('template', 'inputnode.template'),
                 ('anat2std_xfm', 'inputnode.anat2std_xfm'),
             ]),
-            (inputnode, t1w_std, [('t1w_preproc', 'input_image')]),
-            (inputnode, mask_std, [('t1w_mask', 'input_image')]),
-            (template_iterator_wf, t1w_std, [
+            (inputnode, anat_std, [('anat_preproc', 'input_image')]),
+            (inputnode, mask_std, [('anat_mask', 'input_image')]),
+            (template_iterator_wf, anat_std, [
                 ('outputnode.anat2std_xfm', 'transforms'),
                 ('outputnode.std_t1w', 'reference_image'),
             ]),
@@ -190,7 +185,7 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
                 ('outputnode.std_t1w', 'reference_image'),
             ]),
             (template_iterator_wf, norm_rpt, [('outputnode.space', 'before_label')]),
-            (t1w_std, norm_msk, [('output_image', 'after')]),
+            (anat_std, norm_msk, [('output_image', 'after')]),
             (mask_std, norm_msk, [('output_image', 'after_mask')]),
             (template_iterator_wf, norm_msk, [
                 ('outputnode.std_t1w', 'before'),
@@ -200,9 +195,9 @@ def init_anat_reports_wf(*, spaces, freesurfer, output_dir, sloppy=False, name='
                 ('before', 'before'),
                 ('after', 'after'),
             ]),
-            (inputnode, ds_std_t1w_report, [('source_file', 'source_file')]),
-            (template_iterator_wf, ds_std_t1w_report, [('outputnode.space', 'space')]),
-            (norm_rpt, ds_std_t1w_report, [('out_report', 'in_file')]),
+            (inputnode, ds_std_anat_report, [('source_file', 'source_file')]),
+            (template_iterator_wf, ds_std_anat_report, [('outputnode.space', 'space')]),
+            (norm_rpt, ds_std_anat_report, [('out_report', 'in_file')]),
         ])
         # fmt:on
 
