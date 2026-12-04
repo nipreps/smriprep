@@ -108,7 +108,7 @@ class TemplateFlowSelect(SimpleInterface):
     output_spec = _TemplateFlowSelectOutputSpec
 
     def _run_interface(self, runtime):
-        specs = self.inputs.template_spec.copy()
+        specs = self.inputs.template_spec
         if isdefined(self.inputs.resolution):
             specs['resolution'] = self.inputs.resolution
         if isdefined(self.inputs.atlas):
@@ -177,7 +177,8 @@ def fetch_template_files(
     specs: dict | None = None,
     sloppy: bool = False,
 ) -> dict:
-    specs = {} if specs is None else specs.copy()
+    if specs is None:
+        specs = {}
 
     name = template.strip(':').split(':', 1)
     if len(name) > 1:

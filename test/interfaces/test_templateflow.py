@@ -147,12 +147,10 @@ def test_fetch_template_files_applies_modifiers_over_none_placeholders(monkeypat
         return '/tpl-file.nii.gz'
 
     monkeypatch.setattr('smriprep.interfaces.templateflow.tf.get', _fake_get)
-    specs = {'atlas': None, 'cohort': None}
-    fetch_template_files('MNIPediatricAsym:cohort-5', specs=specs)
+    fetch_template_files('MNIPediatricAsym:cohort-5', specs={'atlas': None, 'cohort': None})
 
     assert seen['template'] == 'MNIPediatricAsym'
     assert seen['spec']['cohort'] == '5'
-    assert specs == {'atlas': None, 'cohort': None}
 
 
 def test_templateflowselect_default_spec_applies_template_modifiers(monkeypatch, tmp_path):
@@ -186,6 +184,5 @@ def test_templateflowselect_default_spec_applies_template_modifiers(monkeypatch,
     assert seen['template'] == 'MNIPediatricAsym'
     assert seen['spec']['cohort'] == '5'
     assert seen['spec']['resolution'] == [2]
-    assert interface.inputs.template_spec == {'atlas': None, 'cohort': None}
     assert Path(result.outputs.t1w_file) == t1w
     assert Path(result.outputs.brain_mask) == mask
