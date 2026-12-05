@@ -46,6 +46,13 @@ ruff format --diff
 uv build
 ```
 
+### Documentation
+
+```bash
+# Build HTML docs into docs/_build/html (CI adds SPHINXOPTS="-W")
+pixi run -e docs docs
+```
+
 ## Code Style
 
 - **Formatter/Linter:** Ruff (line length 99, single quotes)

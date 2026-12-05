@@ -31,8 +31,6 @@ from github_link import make_linkcode_resolve
 
 os.environ['NO_ET'] = '1'
 
-sys.path.insert(0, os.path.abspath('../wrapper/src'))
-
 # -- Project information -----------------------------------------------------
 project = _package
 copyright = _copyright
