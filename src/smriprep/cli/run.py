@@ -142,7 +142,7 @@ def get_parser():
         '\t"first-lex" will use the first image in lexicographical order\n'
         '\t"unbiased" will build an unbiased reference from all images '
         '(previously "--longitudinal").\n'
-        '\tThis option does not run FreeSurfer longitudinal recon-all.\n'
+        '\t  This option does not run FreeSurfer longitudinal recon-all.\n'
         '\t"sessionwise" will independently process each session. If multiple runs are '
         'found, the behavior will be similar to "first-lex"',
     )
