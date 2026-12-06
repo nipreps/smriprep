@@ -1234,8 +1234,18 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
     if surfs or spheres:
         LOGGER.info(f'ANAT Stage 8: Creating GIFTI surfaces for {surfs + spheres}')
     if surfs:
+        from ..utils.misc import read_orig_nofix_euler
+
         gifti_surfaces_wf = init_gifti_surfaces_wf(surfaces=surfs)
-        ds_surfaces_wf = init_ds_surfaces_wf(output_dir=output_dir, surfaces=surfs)
+        ds_surfaces_wf = init_ds_surfaces_wf(
+            output_dir=output_dir, surfaces=surfs, include_euler=True
+        )
+        euler = pe.Node(
+            niu.Function(function=read_orig_nofix_euler, output_names=['metadata']),
+            name='euler',
+            run_without_submitting=True,
+        )
+        euler.interface._always_run = True
         workflow.connect([
             (surface_recon_wf, gifti_surfaces_wf, [
                 ('outputnode.subject_id', 'inputnode.subject_id'),
@@ -1245,6 +1255,11 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
                 ('fsnative2anat_xfm', 'inputnode.fsnative2anat_xfm'),
             ]),
             (sourcefile_buffer, ds_surfaces_wf, [('source_files', 'inputnode.source_files')]),
+            (surface_recon_wf, euler, [
+                ('outputnode.subject_id', 'subject_id'),
+                ('outputnode.subjects_dir', 'subjects_dir'),
+            ]),
+            (euler, ds_surfaces_wf, [('metadata', 'inputnode.euler_metadata')]),
             (gifti_surfaces_wf, ds_surfaces_wf, [
                 (f'outputnode.{surf}', f'inputnode.{surf}') for surf in surfs
             ]),

@@ -47,6 +47,49 @@ def apply_lut(in_dseg, lut, newpath=None):
     return out_file
 
 
+def read_orig_nofix_euler(subjects_dir, subject_id):
+    """Read per-hemisphere Euler numbers before FreeSurfer topology correction."""
+    import re
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    subject = Path(subjects_dir) / subject_id
+    path = subject / 'scripts' / 'recon-all.log'
+    try:
+        text = path.read_text(errors='replace')
+    except FileNotFoundError:
+        text = ''
+    matches = re.findall(
+        r'orig\.nofix[ \t]+lheno[ \t]*=[ \t]*(-?\d+),[ \t]*rheno[ \t]*=[ \t]*(-?\d+)',
+        text,
+    )
+    if matches:
+        left, right = matches[-1]
+        return [{'EulerNumber': int(left)}, {'EulerNumber': int(right)}]
+
+    command = shutil.which('mris_euler_number')
+    if command is None:
+        return [{}, {}]
+
+    metadata = []
+    for hemi in ('lh', 'rh'):
+        surface = subject / 'surf' / f'{hemi}.orig.nofix'
+        euler = None
+        if surface.is_file():
+            result = subprocess.run(
+                [command, str(surface)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                check=False,
+            )
+            if result.returncode == 0:
+                euler = re.search(r'euler\s*# [^\n]*=\s*(-?\d+)\s*-->', result.stdout)
+        metadata.append({'EulerNumber': int(euler[1])} if euler else {})
+    return metadata
+
+
 def fs_isRunning(subjects_dir, subject_id, mtime_tol=86400, logger=None):
     """
     Checks FreeSurfer subjects dir for presence of recon-all blocking ``IsRunning`` files,

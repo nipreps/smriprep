@@ -22,7 +22,7 @@
 #
 import pytest
 
-from smriprep.utils.misc import apply_lut, fs_isRunning, stringify_sessions
+from smriprep.utils.misc import apply_lut, fs_isRunning, read_orig_nofix_euler, stringify_sessions
 
 
 def _gen_fsdir(tmp_path, isrunning):
@@ -72,6 +72,38 @@ def test_fs_isRunning_warns_on_cleanup(tmp_path):
     fs_isRunning(fs_dir, 'sub-01', mtime_tol=1, logger=logger)
     assert logger.msg is not None
     assert 'Removed "IsRunning*" files' in logger.msg
+
+
+def test_read_orig_nofix_euler(tmp_path, monkeypatch):
+    import shutil
+    import subprocess
+
+    fs_dir = _gen_fsdir(tmp_path, isrunning=False)
+    subject = fs_dir / 'sub-01'
+    log = subject / 'scripts' / 'recon-all.log'
+    surfaces = subject / 'surf'
+    surfaces.mkdir()
+    left_surface = surfaces / 'lh.orig.nofix'
+    left_surface.touch()
+    monkeypatch.setattr(shutil, 'which', lambda cmd: cmd)
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(
+            command, 0, stdout='euler # = v-e+f = 2g-2: 10 - 30 + 12 = -8 --> 5 holes'
+        )
+
+    monkeypatch.setattr(subprocess, 'run', run)
+    assert read_orig_nofix_euler(fs_dir, 'sub-01') == [{'EulerNumber': -8}, {}]
+    assert calls == [['mris_euler_number', str(left_surface)]]
+
+    log.write_text('orig.nofix lheno = -16, rheno = -10')
+    assert read_orig_nofix_euler(fs_dir, 'sub-01') == [
+        {'EulerNumber': -16},
+        {'EulerNumber': -10},
+    ]
+    assert len(calls) == 1
 
 
 def test_apply_lut(make_nifti, tmp_path):

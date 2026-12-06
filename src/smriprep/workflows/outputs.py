@@ -716,6 +716,7 @@ def init_ds_surfaces_wf(
     output_dir: str,
     surfaces: list[str],
     entities: dict[str, str] | None = None,
+    include_euler: bool = False,
     name='ds_surfaces_wf',
 ) -> Workflow:
     """
@@ -731,6 +732,8 @@ def init_ds_surfaces_wf(
         List of surfaces to generate DataSinks for
     entities : :class:`dict` of :class:`str`
         Entities to include in outputs
+    include_euler : :class:`bool`
+        Accept per-hemisphere metadata with pre-correction Euler numbers
     name : :class:`str`
         Workflow name (default: ds_surfaces_wf)
 
@@ -740,6 +743,9 @@ def init_ds_surfaces_wf(
         List of input anatomical images
     ``<surface>``
         Left and right GIFTIs for each surface passed to ``surfaces``
+
+    euler_metadata
+        Left and right metadata dictionaries when include_euler is enabled.
 
     Outputs
     -------
@@ -752,8 +758,9 @@ def init_ds_surfaces_wf(
     if entities is None:
         entities = {}
 
+    metadata_fields = ['euler_metadata'] if include_euler else []
     inputnode = pe.Node(
-        niu.IdentityInterface(fields=['source_files'] + surfaces),
+        niu.IdentityInterface(fields=['source_files'] + surfaces + metadata_fields),
         name='inputnode',
     )
     outputnode = pe.Node(niu.IdentityInterface(fields=surfaces), name='outputnode')
@@ -766,7 +773,7 @@ def init_ds_surfaces_wf(
                 suffix=surf.split('_')[0],  # Split for sphere_reg and sphere_reg_fsLR
                 extension='.surf.gii',
             ),
-            iterfield=('in_file', 'hemi'),
+            iterfield=('in_file', 'hemi', 'meta_dict') if include_euler else ('in_file', 'hemi'),
             name=f'ds_{surf}',
             run_without_submitting=True,
         )
@@ -780,6 +787,8 @@ def init_ds_surfaces_wf(
                 ds_surf.inputs.space, ds_surf.inputs.desc = 'fsLR', 'msmsulc'
 
         ds_surf.inputs.trait_set(**entities)
+        if include_euler:
+            workflow.connect(inputnode, 'euler_metadata', ds_surf, 'meta_dict')
 
         # fmt:off
         workflow.connect([
