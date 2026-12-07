@@ -23,6 +23,25 @@ Example: ::
     smriprep data/bids_root/ out/ participant -w work/
 
 
+Longitudinal anatomical reference
+---------------------------------
+
+With multiple anatomical images for a subject, use
+``--subject-anatomical-reference unbiased`` (formerly ``--longitudinal``)
+to build a shared reference from the available images across runs and sessions.
+FreeSurfer's ``mri_robust_template`` iteratively aligns and averages the
+images without fixing the reference to the first image. This can take longer
+than the first-image reference option. For a single input image, no
+multi-image template is needed.
+
+This option changes anatomical reference construction. Surface reconstruction,
+when enabled, still runs on that reference using the standard ``recon-all``
+workflow. It does not run FreeSurfer's longitudinal ``recon-all`` stream.
+
+See also `Longitudinal processing in the fMRIPrep documentation
+<https://fmriprep.org/en/stable/workflows.html#longitudinal-processing>`_.
+
+
 Command-Line Arguments
 ----------------------
 .. argparse::
