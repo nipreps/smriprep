@@ -33,7 +33,7 @@ dependencies = [
     "packaging >= 24.2",
     "pybids >= 0.21",
     "pyyaml >= 6.0.2",
-    "templateflow >= 25.0",
+    "templateflow >= 26.0.0rc1",
 ]
 dynamic = ["version"]
 
