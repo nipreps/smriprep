@@ -111,7 +111,7 @@ def init_smriprep_wf(
     Parameters
     ----------
     sloppy: :obj:`bool`
-        Quick, impercise operations. Used to decrease workflow duration.
+        Quick, imprecise operations. Used to decrease workflow duration.
     debug : :obj:`bool`
         Enable debugging outputs
     derivatives : :obj:`list` of directories
@@ -301,7 +301,7 @@ def init_single_subject_wf(
     Parameters
     ----------
     sloppy: :obj:`bool`
-        Quick, impercise operations. Used to decrease workflow duration.
+        Quick, imprecise operations. Used to decrease workflow duration.
     debug : :obj:`bool`
         Enable debugging outputs
     derivatives : :obj:`list` of directories
