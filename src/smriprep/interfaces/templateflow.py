@@ -187,7 +187,7 @@ def fetch_template_files(
                 k: v
                 for modifier in name[1].split(':')
                 for k, v in [tuple(modifier.split('-'))]
-                if k not in specs
+                if specs.get(k) is None
             }
         )
 
