@@ -1781,7 +1781,10 @@ def _check_cw256(in_files, default_flags):
 
 
 def _mark_lesion(
-    subjects_dir: str, subject_id: str, in_files: str | list[str], surf_flags: list[str]
+    subjects_dir: str,
+    subject_id: str,
+    surf_flags: list[str],
+    in_files: str | list[str] | None = None,
 ) -> tuple[str, str, list[str]]:
     """Write a lesion mask into ``aseg.presurf.mgz``.
 
@@ -1794,10 +1797,10 @@ def _mark_lesion(
         FreeSurfer SUBJECTS_DIR
     subject_id
         FreeSurfer subject ID
-    in_files
-        Lesion mask in T1w space (optional)
     surf_flags
         Flags for the hemisphere steps
+    in_files
+        Lesion mask in T1w space (optional)
 
     Returns
     -------

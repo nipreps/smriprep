@@ -25,6 +25,7 @@
 import nibabel as nb
 import numpy as np
 import pytest
+from nipype.interfaces import utility as niu
 
 from smriprep.workflows.surfaces import (
     _check_cw256,
@@ -56,8 +57,15 @@ def test_mark_lesion(make_nifti, tmp_path):
     lesion[2:6, 2, 2] = 1
     lesion_file = make_nifti(tmp_path / 'lesion.nii.gz', data=lesion)
 
-    assert _mark_lesion(str(tmp_path), 'sub-01', None, ['-x'])[2] == ['-x']
-    assert _mark_lesion(str(tmp_path), 'sub-01', lesion_file, ['-x'])[2] == ['-x', '-rip-lesion']
+    no_lesion = niu.Function(
+        function=_mark_lesion, output_names=['subjects_dir', 'subject_id', 'surf_flags']
+    )
+    no_lesion.inputs.subjects_dir = str(tmp_path)
+    no_lesion.inputs.subject_id = 'sub-01'
+    no_lesion.inputs.surf_flags = ['-x']
+    assert no_lesion.run().outputs.surf_flags == ['-x']
+
+    assert _mark_lesion(str(tmp_path), 'sub-01', ['-x'], lesion_file)[2] == ['-x', '-rip-lesion']
     segm = np.asarray(nb.load(mri / 'aseg.presurf.mgz').dataobj)
     assert (segm[2:4, 2, 2] == 25).all()
     assert (segm[4:6, 2, 2] == 57).all()
