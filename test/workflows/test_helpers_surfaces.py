@@ -22,14 +22,17 @@
 #
 """Tests for surface workflow helpers."""
 
+import nibabel as nb
 import numpy as np
 import pytest
+from nipype.interfaces import utility as niu
 
 from smriprep.workflows.surfaces import (
     _check_cw256,
     _check_subjects_dir,
     _extract_fs_fields,
     _get_surfaces,
+    _mark_lesion,
     _repeat,
     _select_seg,
     _sorted_by_basename,
@@ -41,6 +44,31 @@ def test_check_cw256(make_nifti, tmp_path):
     small = make_nifti(tmp_path / 'small.nii.gz', data=np.zeros((64, 64, 64)))
     assert '-cw256' in _check_cw256(large, ['-noskullstrip'])
     assert '-cw256' not in _check_cw256(small, ['-noskullstrip'])
+
+
+def test_mark_lesion(make_nifti, tmp_path):
+    mri = tmp_path / 'sub-01' / 'mri'
+    mri.mkdir(parents=True)
+    segm = np.full((8, 8, 8), 41, dtype='int32')
+    segm[:4] = 2
+    nb.MGHImage(segm, np.eye(4)).to_filename(mri / 'aseg.presurf.mgz')
+    nb.MGHImage(np.ones((8, 8, 8), dtype='uint8'), np.eye(4)).to_filename(mri / 'brainmask.mgz')
+    lesion = np.zeros((8, 8, 8))
+    lesion[2:6, 2, 2] = 1
+    lesion_file = make_nifti(tmp_path / 'lesion.nii.gz', data=lesion)
+
+    no_lesion = niu.Function(
+        function=_mark_lesion, output_names=['subjects_dir', 'subject_id', 'surf_flags']
+    )
+    no_lesion.inputs.subjects_dir = str(tmp_path)
+    no_lesion.inputs.subject_id = 'sub-01'
+    no_lesion.inputs.surf_flags = ['-x']
+    assert no_lesion.run().outputs.surf_flags == ['-x']
+
+    assert _mark_lesion(str(tmp_path), 'sub-01', ['-x'], lesion_file)[2] == ['-x', '-rip-lesion']
+    segm = np.asarray(nb.load(mri / 'aseg.presurf.mgz').dataobj)
+    assert (segm[2:4, 2, 2] == 25).all()
+    assert (segm[4:6, 2, 2] == 57).all()
 
 
 def test_sorted_by_basename():
