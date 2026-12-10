@@ -87,6 +87,7 @@ class _ReconAllInputSpec(fs.preprocess.ReconAllInputSpec):
             'normalization2',
             'maskbfs',
             'segmentation',
+            'fill',
             # autorecon2 per-hemi
             'tessellate',
             'smooth1',

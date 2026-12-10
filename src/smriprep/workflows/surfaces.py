@@ -164,6 +164,8 @@ def init_surface_recon_wf(
         FreeSurfer SUBJECTS_DIR
     subject_id
         FreeSurfer subject ID
+    lesion_mask
+        Lesion mask in T1w space (optional)
 
     Outputs
     -------
@@ -197,6 +199,7 @@ gray-matter of Mindboggle [RRID:SCR_002438, @mindboggle].
                 'skullstripped_t1',
                 'subjects_dir',
                 'subject_id',
+                'lesion_mask',
             ]
         ),
         name='inputnode',
@@ -275,6 +278,7 @@ gray-matter of Mindboggle [RRID:SCR_002438, @mindboggle].
             (inputnode, skull_strip_extern, [('skullstripped_t1', 'in_brain')]),
             (recon_config, autorecon_resume_wf, [('use_t2w', 'inputnode.use_T2'),
                                                  ('use_flair', 'inputnode.use_FLAIR')]),
+            (inputnode, autorecon_resume_wf, [('lesion_mask', 'inputnode.lesion_mask')]),
             # Generate mid-thickness surfaces
             (autorecon_resume_wf, get_surfaces, [
                 ('outputnode.subjects_dir', 'subjects_dir'),
@@ -438,7 +442,9 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
     sixth, and the seventh must be run after::
 
         $ recon-all -sd <output dir>/freesurfer -subjid sub-<subject_label> \
-            -autorecon2-volonly
+            -gcareg -canorm -careg -calabel
+        $ recon-all -sd <output dir>/freesurfer -subjid sub-<subject_label> \
+            -normalization2 -maskbfs -segmentation -fill
         $ recon-all -sd <output dir>/freesurfer -subjid sub-<subject_label> \
             -autorecon-hemi lh -T2pial \
             -noparcstats -noparcstats2 -noparcstats3 -nohyporelabel -nobalabels
@@ -459,6 +465,8 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
     (the fourth stage).
     Hypointensity relabeling is excluded from hemisphere-specific steps to avoid
     race conditions, as it is a volumetric operation.
+    A provided lesion mask is labeled as lesion before white matter segmentation
+    and is excluded from the cortex.
 
     Workflow Graph
         .. workflow::
@@ -478,6 +486,8 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
         Refine pial surface using T2w image
     use_FLAIR
         Refine pial surface using FLAIR image
+    lesion_mask
+        Lesion mask in T1w space (optional)
 
     Outputs
     -------
@@ -490,7 +500,9 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
     workflow = Workflow(name=name)
 
     inputnode = pe.Node(
-        niu.IdentityInterface(fields=['subjects_dir', 'subject_id', 'use_T2', 'use_FLAIR']),
+        niu.IdentityInterface(
+            fields=['subjects_dir', 'subject_id', 'use_T2', 'use_FLAIR', 'lesion_mask']
+        ),
         name='inputnode',
     )
 
@@ -508,8 +520,41 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
     )
     gcareg.interface._always_run = True
 
+    # Run the autorecon2-volonly steps individually so a provided lesion mask
+    # is labeled before the white matter fill
+    autorecon2_label = pe.Node(
+        ReconAll(
+            directive=Undefined,
+            steps=['canorm', 'careg', 'calabel'],
+            openmp=omp_nthreads,
+        ),
+        n_procs=omp_nthreads,
+        mem_gb=5,
+        name='autorecon2_label',
+    )
+    autorecon2_label.interface._always_run = True
+
+    mark_lesion = pe.Node(
+        niu.Function(
+            function=_mark_lesion,
+            output_names=['subjects_dir', 'subject_id', 'surf_flags'],
+        ),
+        name='mark_lesion',
+    )
+    mark_lesion.inputs.surf_flags = [
+        '-noparcstats',
+        '-noparcstats2',
+        '-noparcstats3',
+        '-nohyporelabel',
+        '-nobalabels',
+    ]
+
     autorecon2_vol = pe.Node(
-        ReconAll(directive='autorecon2-volonly', openmp=omp_nthreads),
+        ReconAll(
+            directive=Undefined,
+            steps=['normalization2', 'maskbfs', 'segmentation', 'fill'],
+            openmp=omp_nthreads,
+        ),
         n_procs=omp_nthreads,
         mem_gb=5,
         name='autorecon2_vol',
@@ -517,17 +562,7 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
     autorecon2_vol.interface._always_run = True
 
     autorecon_surfs = pe.MapNode(
-        ReconAll(
-            directive='autorecon-hemi',
-            flags=[
-                '-noparcstats',
-                '-noparcstats2',
-                '-noparcstats3',
-                '-nohyporelabel',
-                '-nobalabels',
-            ],
-            openmp=omp_nthreads,
-        ),
+        ReconAll(directive='autorecon-hemi', openmp=omp_nthreads),
         iterfield='hemi',
         n_procs=omp_nthreads,
         mem_gb=5,
@@ -581,10 +616,16 @@ def init_autorecon_resume_wf(*, omp_nthreads, name='autorecon_resume_wf'):
                                  ('use_FLAIR', 'use_FLAIR')]),
         (inputnode, gcareg, [('subjects_dir', 'subjects_dir'),
                              ('subject_id', 'subject_id')]),
-        (gcareg, autorecon2_vol, [('subjects_dir', 'subjects_dir'),
-                                  ('subject_id', 'subject_id')]),
+        (gcareg, autorecon2_label, [('subjects_dir', 'subjects_dir'),
+                                    ('subject_id', 'subject_id')]),
+        (autorecon2_label, mark_lesion, [('subjects_dir', 'subjects_dir'),
+                                         ('subject_id', 'subject_id')]),
+        (inputnode, mark_lesion, [('lesion_mask', 'in_files')]),
+        (mark_lesion, autorecon2_vol, [('subjects_dir', 'subjects_dir'),
+                                       ('subject_id', 'subject_id')]),
         (autorecon2_vol, autorecon_surfs, [('subjects_dir', 'subjects_dir'),
                                            ('subject_id', 'subject_id')]),
+        (mark_lesion, autorecon_surfs, [('surf_flags', 'flags')]),
         (autorecon_surfs, cortribbon, [(('subjects_dir', _dedup), 'subjects_dir'),
                                        (('subject_id', _dedup), 'subject_id')]),
         (cortribbon, parcstats, [('subjects_dir', 'subjects_dir'),
@@ -1737,6 +1778,70 @@ def _check_cw256(in_files, default_flags):
     if np.any(fov > 256):
         flags.append('-cw256')
     return flags
+
+
+def _mark_lesion(
+    subjects_dir: str, subject_id: str, in_files: str | list[str], surf_flags: list[str]
+) -> tuple[str, str, list[str]]:
+    """Write a lesion mask into ``aseg.presurf.mgz``.
+
+    Lesion voxels inside the brain are labeled ``Left-Lesion`` or ``Right-Lesion``
+    depending on the closest hemisphere.
+
+    Parameters
+    ----------
+    subjects_dir
+        FreeSurfer SUBJECTS_DIR
+    subject_id
+        FreeSurfer subject ID
+    in_files
+        Lesion mask in T1w space (optional)
+    surf_flags
+        Flags for the hemisphere steps
+
+    Returns
+    -------
+    tuple
+        subjects_dir
+            FreeSurfer SUBJECTS_DIR
+        subject_id
+            FreeSurfer subject ID
+        surf_flags
+            Flags for the hemisphere steps (with ``-rip-lesion`` if lesion present)
+    """
+    from pathlib import Path
+
+    import nibabel as nb
+    import numpy as np
+    from nibabel.processing import resample_from_to
+    from scipy.ndimage import distance_transform_edt
+
+    if not in_files:  # Undefined or None or empty
+        return subjects_dir, subject_id, list(surf_flags)
+    if isinstance(in_files, str):
+        in_files = [in_files]
+
+    mri = Path(subjects_dir) / subject_id / 'mri'
+    segimg = nb.load(mri / 'aseg.presurf.mgz')
+    segm = np.asarray(segimg.dataobj).astype(np.int32)
+    lesion = np.zeros(segm.shape, dtype=bool)
+    for in_file in in_files:
+        img = nb.load(in_file)
+        img = nb.Nifti1Image((np.asarray(img.dataobj) > 0).astype(np.uint8), img.affine)
+        lesion |= np.asarray(resample_from_to(img, segimg, order=0).dataobj) > 0
+    lesion &= np.asarray(nb.load(mri / 'brainmask.mgz').dataobj) > 0
+    if not lesion.any():
+        return subjects_dir, subject_id, list(surf_flags)
+
+    # FreeSurferColorLUT left and right hemisphere labels
+    left_hemi = np.isin(segm, [2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 17, 18, 26, 28, 30, 31])
+    right_hemi = np.isin(segm, [41, 42, 43, 44, 46, 47, 49, 50, 51, 52, 53, 54, 58, 60, 62, 63])
+    dist_to_left = distance_transform_edt(~left_hemi)
+    dist_to_right = distance_transform_edt(~right_hemi)
+    segm[lesion & (dist_to_left <= dist_to_right)] = 25
+    segm[lesion & (dist_to_left > dist_to_right)] = 57
+    nb.MGHImage(segm, segimg.affine, segimg.header).to_filename(mri / 'aseg.presurf.mgz')
+    return subjects_dir, subject_id, list(surf_flags) + ['-rip-lesion']
 
 
 def _sorted_by_basename(inlist):

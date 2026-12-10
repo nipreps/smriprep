@@ -202,7 +202,7 @@ def init_anat_preproc_wf(
     t2w
         List of T2-weighted structural images
     roi
-        A mask to exclude regions during standardization
+        A mask to exclude regions during standardization and FreeSurfer surface reconstruction
     flair
         List of FLAIR images
     subjects_dir
@@ -575,7 +575,7 @@ def init_anat_fit_wf(
     t2w
         List of T2-weighted structural images
     roi
-        A mask to exclude regions during standardization
+        A mask to exclude regions during standardization and FreeSurfer surface reconstruction
     flair
         List of FLAIR images
     subjects_dir
@@ -1088,6 +1088,7 @@ A {t2w_or_flair} image was used to improve pial surface refinement.
             ('t2w', 'inputnode.t2w'),
             ('flair', 'inputnode.flair'),
             ('subject_id', 'inputnode.subject_id'),
+            ('roi', 'inputnode.lesion_mask'),
         ]),
         (fs_isrunning, surface_recon_wf, [('out', 'inputnode.subjects_dir')]),
         (anat_validate, surface_recon_wf, [('out_file', 'inputnode.t1w')]),
