@@ -1,3 +1,19 @@
+0.21.0 (December 1, 2026)
+=========================
+New feature release in the 0.21.x series.
+
+This release shifts precomputed derivative collection to
+``nipost.collect_derivatives``, which replaces
+the ``io_spec.json`` query specification.
+
+It also includes the anatomical transform concatenation fix released in 0.19.6.
+
+* ENH: Expose T1w realignment transforms from ``anat_fit_wf`` (#593)
+* FIX: Anat xfm concatenation order (#595)
+* REF: Transition to ``nipost.collect_derivatives`` (#585)
+* MAINT: Use pixi to manage production/test environments (#583)
+
+
 0.20.0 (August 25, 2026)
 ========================
 New feature release in the 0.20.x series.

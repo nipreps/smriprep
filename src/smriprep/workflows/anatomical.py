@@ -183,7 +183,7 @@ def init_anat_preproc_wf(
     debug : :obj:`bool`
         Enable debugging outputs
     sloppy: :obj:`bool`
-        Quick, impercise operations. Used to decrease workflow duration.
+        Quick, imprecise operations. Used to decrease workflow duration.
     name : :obj:`str`, optional
         Workflow name (default: anat_fit_wf)
     skull_strip_fixed_seed : :obj:`bool`
@@ -560,7 +560,7 @@ def init_anat_fit_wf(
     debug : :obj:`bool`
         Enable debugging outputs
     sloppy: :obj:`bool`
-        Quick, impercise operations. Used to decrease workflow duration.
+        Quick, imprecise operations. Used to decrease workflow duration.
     name : :obj:`str`, optional
         Workflow name (default: anat_fit_wf)
     skull_strip_fixed_seed : :obj:`bool`
