@@ -87,7 +87,6 @@ def fetch_fsaverage():
     """
     template = 'fsaverage'
 
-    tf.get(template, density='164k', suffix='dseg', extension='.tsv')
     tf.get(template, density='164k', desc='std', suffix='sphere', extension='.surf.gii')
     tf.get(template, density='164k', suffix='sulc', extension='.shape.gii')
 
