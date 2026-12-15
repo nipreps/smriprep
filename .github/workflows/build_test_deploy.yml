@@ -95,15 +95,15 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/templateflow
-          key: templateflow-v0
-          # Use the following to fall back to and build on v0 when bumping to v1
+          key: templateflow-v2
+          # Use the following to fall back to and build on v2 when bumping to v3
           # If the cache need to be cleared, remove this when bumping key version
           # restore-keys: |
-          #   templateflow-v0
+          #   templateflow-v2
       - name: Initialize templateflow
         if: steps.tf-cache-restore.outputs.cache-hit != 'true'
         run: |
-          uvx templateflow update --no-overwrite
+          uvx --python 3.14 --from "templateflow >= 26.0.0" templateflow update --no-overwrite
 
       - name: Run test suite
         run: pixi run -e ${{ matrix.environment }} test
@@ -133,11 +133,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/templateflow
-          key: templateflow-v0
-          # Use the following to fall back to and build on v0 when bumping to v1
+          key: templateflow-v2
+          # Use the following to fall back to and build on v2 when bumping to v3
           # If the cache need to be cleared, remove this when bumping key version
           # restore-keys: |
-          #   templateflow-v0
+          #   templateflow-v2
       - name: Check wrapper version
         run: |
           echo n | uvx --from=$( ls dist/*/smriprep_docker*.whl ) smriprep-docker --version

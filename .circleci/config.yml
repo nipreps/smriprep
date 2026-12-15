@@ -11,7 +11,7 @@ _machine_defaults: &machine_defaults
 
 _python_defaults: &python_defaults
   docker:
-    - image: cimg/python:3.12.2
+    - image: cimg/python:3.14.11
       auth:
         username: $DOCKER_USER
         password: $DOCKER_PAT
@@ -248,9 +248,9 @@ jobs:
           path: /tmp/src/smriprep
       - restore_cache:
           keys:
-            - templateflow-v1-{{ .Branch }}-{{ epoch }}
-            - templateflow-v1-{{ .Branch }}
-            - templateflow-v1-
+            - templateflow-v2-{{ .Branch }}-{{ epoch }}
+            - templateflow-v2-{{ .Branch }}
+            - templateflow-v2-
       - restore_cache:
           keys:
             - env-v1-{{ .Branch }}-{{ epoch }}
@@ -260,11 +260,11 @@ jobs:
           name: Pull TemplateFlow down, pre-cache some templates
           command: |
             export TEMPLATEFLOW_HOME=/tmp/templateflow
-            pip install -U --user --no-cache-dir templateflow
+            pip install -U --user --no-cache-dir "templateflow >= 26.0.0"
             python -c "from templateflow import api as tfapi; \
                        tfapi.get(['MNI152Lin', 'MNI152NLin2009cAsym', 'OASIS30ANTs'], suffix='T1w'); \
                        tfapi.get(['MNI152Lin', 'MNI152NLin2009cAsym', 'OASIS30ANTs'], desc='brain', suffix='mask'); \
-                       tfapi.get('OASIS30ANTs', resolution=1, desc='4', suffix='dseg'); \
+                       tfapi.get('OASIS30ANTs', desc='tissues4', suffix='dseg'); \
                        tfapi.get(['OASIS30ANTs', 'NKI'], resolution=1, label='brain', suffix='probseg'); \
                        tfapi.get(['MNI152NLin2009cAsym', 'OASIS30ANTs', 'NKI'], resolution=1, \
                                  desc='BrainCerebellumExtraction', suffix='mask'); \
@@ -273,7 +273,7 @@ jobs:
                        tfapi.get('OASIS30ANTs', resolution=1, label=['WM', 'BS'], suffix='probseg'); \
                        tfapi.get('MNI152NLin2009cAsym', resolution=2, label='WM', suffix='probseg');"
       - save_cache:
-          key: templateflow-v1-{{ .Branch }}-{{ epoch }}
+          key: templateflow-v2-{{ .Branch }}-{{ epoch }}
           paths:
             - /tmp/templateflow
       - save_cache:
@@ -324,9 +324,9 @@ jobs:
             - testdata-v2-
       - restore_cache:
           keys:
-            - templateflow-v1-{{ .Branch }}-{{ epoch }}
-            - templateflow-v1-{{ .Branch }}
-            - templateflow-v1-
+            - templateflow-v2-{{ .Branch }}-{{ epoch }}
+            - templateflow-v2-{{ .Branch }}
+            - templateflow-v2-
       - run:
           name: Run anatomical workflow on ds005
           no_output_timeout: 2h
@@ -479,9 +479,9 @@ jobs:
             - testdata-v2-
       - restore_cache:
           keys:
-            - templateflow-v1-{{ .Branch }}-{{ epoch }}
-            - templateflow-v1-{{ .Branch }}
-            - templateflow-v1-
+            - templateflow-v2-{{ .Branch }}-{{ epoch }}
+            - templateflow-v2-{{ .Branch }}
+            - templateflow-v2-
       - run:
           name: Run sMRIPrep on ds054 (with --fs-no-reconall)
           no_output_timeout: 2h

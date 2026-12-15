@@ -51,11 +51,11 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/templateflow
-          key: templateflow-v0
+          key: templateflow-v2
       - name: Initialize templateflow
         if: steps.tf-cache-restore.outputs.cache-hit != 'true'
         run: |
-          uvx templateflow update --no-overwrite
+          uvx --python 3.14 --from "templateflow >= 26.0.0" templateflow update --no-overwrite
       - name: Install tox
         run: uv tool install --with=tox-uv tox
       - name: Show tox config
