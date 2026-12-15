@@ -66,10 +66,10 @@ class TemplateFlowSelect(SimpleInterface):
     >>> select.inputs.template = 'MNI152NLin2009cAsym'
     >>> result = select.run()
     >>> result.outputs.t1w_file  # doctest: +ELLIPSIS
-    '.../tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz'
+    '.../tpl-MNI152NLin2009cAsym_res-1_T1w.nii.gz'
 
     >>> result.outputs.brain_mask  # doctest: +ELLIPSIS
-    '.../tpl-MNI152NLin2009cAsym_res-01_desc-brain_mask.nii.gz'
+    '.../tpl-MNI152NLin2009cAsym_res-1_desc-brain_mask.nii.gz'
 
     >>> select = TemplateFlowSelect()
     >>> select.inputs.template = 'MNIPediatricAsym'
@@ -99,7 +99,7 @@ class TemplateFlowSelect(SimpleInterface):
     >>> select.inputs.template_spec = {'resolution': 1}
     >>> result = select.run()
     >>> result.outputs.t1w_file  # doctest: +ELLIPSIS
-    '.../tpl-MNI305_T1w.nii.gz'
+    '.../tpl-MNI305_res-1_T1w.nii.gz'
     >>> result.outputs.t2w_file
     <undefined>
     """
