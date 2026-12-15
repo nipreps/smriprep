@@ -92,8 +92,8 @@ def _prepare_cifti(grayordinates: str) -> tuple[list, dict]:
     --------
     >>> surface_labels, metadata = _prepare_cifti('91k')
     >>> surface_labels  # doctest: +ELLIPSIS +NORMALIZE_WHITESPACE
-    ['.../tpl-fsLR_hemi-L_den-32k_desc-nomedialwall_dparc.label.gii',
-     '.../tpl-fsLR_hemi-R_den-32k_desc-nomedialwall_dparc.label.gii']
+    ['.../tpl-fsLR_hemi-L_den-32k_desc-nomedialwall_mask.label.gii',
+     '.../tpl-fsLR_hemi-R_den-32k_desc-nomedialwall_mask.label.gii']
     >>> metadata # doctest: +ELLIPSIS +NORMALIZE_WHITESPACE
     {'Density': '91,282 grayordinates corresponding to all of the grey matter sampled at a \
 2mm average vertex spacing...', 'SpatialReference': {'CIFTI_STRUCTURE_CORTEX_LEFT': ...}}
@@ -128,7 +128,7 @@ def _prepare_cifti(grayordinates: str) -> tuple[list, dict]:
                 density=surface_density,
                 hemi=hemi,
                 desc='nomedialwall',
-                suffix='dparc',
+                suffix='mask',
                 raise_empty=True,
             )
         )
