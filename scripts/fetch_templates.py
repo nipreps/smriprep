@@ -70,7 +70,7 @@ def fetch_OASIS():
     tf.get(template, resolution=1, label='WM', suffix='probseg')
     tf.get(template, resolution=1, label='BS', suffix='probseg')
     tf.get(template, resolution=1, label='brain', suffix='probseg')
-    tf.get(template, resolution=1, label='brain', suffix='mask')
+    tf.get(template, resolution=1, desc='brain', suffix='mask')
     tf.get(template, resolution=1, desc='BrainCerebellumExtraction', suffix='mask')
 
 
