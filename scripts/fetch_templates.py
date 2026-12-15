@@ -3,7 +3,7 @@
 Standalone script to facilitate caching of required TemplateFlow templates.
 
 To download and view how to use this script, run the following commands inside a terminal:
-1. wget https://raw.githubusercontent.com/nipreps/fmriprep/master/scripts/fetch_templates.py
+1. wget https://raw.githubusercontent.com/nipreps/smriprep/main/scripts/fetch_templates.py
 2. python fetch_templates.py -h
 
 The file names below are those of TemplateFlow 2.0 (templateflow 26.0 or newer). Older
@@ -80,8 +80,6 @@ def fetch_fsaverage():
 
     tpl-fsaverage/tpl-fsaverage_hemi-L_den-164k_desc-std_sphere.surf.gii
     tpl-fsaverage/tpl-fsaverage_hemi-R_den-164k_desc-std_sphere.surf.gii
-    tpl-fsaverage/tpl-fsaverage_hemi-L_den-164k_desc-vaavg_midthickness.shape.gii
-    tpl-fsaverage/tpl-fsaverage_hemi-R_den-164k_desc-vaavg_midthickness.shape.gii
     tpl-fsaverage/tpl-fsaverage_hemi-L_den-164k_sulc.shape.gii
     tpl-fsaverage/tpl-fsaverage_hemi-R_den-164k_sulc.shape.gii
     """
@@ -123,7 +121,7 @@ def fetch_all():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
-        description='Helper script for pre-caching required templates to run fMRIPrep',
+        description='Helper script for pre-caching required templates to run sMRIPrep',
     )
     parser.add_argument(
         '--tf-dir',
